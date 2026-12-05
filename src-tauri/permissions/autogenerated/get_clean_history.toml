@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-clean-history"
+description = "Enables the get_clean_history command without any pre-configured scope."
+commands.allow = ["get_clean_history"]
+
+[[permission]]
+identifier = "deny-get-clean-history"
+description = "Denies the get_clean_history command without any pre-configured scope."
+commands.deny = ["get_clean_history"]

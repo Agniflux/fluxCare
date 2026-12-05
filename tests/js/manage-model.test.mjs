@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  DEFAULT_DIRECTION,
+  canEndProcess,
+  cpuText,
+  endProcessMessage,
+  filterProcesses,
+  filterServices,
+  memoryText,
+  processKey,
+  processTotals,
+  serviceActions,
+  serviceCounts,
+  sortProcesses,
+  startTypeLabel,
+  startTypeMessage,
+  stateLabel,
+} from "../../src/scripts/manage-model.js";
+
+const p = (pid, name, extra = {}) => ({ pid, name, user: null, path: null, memory_bytes: null, cpu_percent: null, start_key: String(pid), critical: false, ...extra });
+
+test("sorting by memory puts the largest first and unknown last", () => {
+  const list = [p(1, "a", { memory_bytes: 10 }), p(2, "b"), p(3, "c", { memory_bytes: 50 })];
+  assert.deepEqual(sortProcesses(list, "memory", DEFAULT_DIRECTION.memory).map((x) => x.pid), [3, 1, 2]);
+  assert.deepEqual(sortProcesses(list, "memory", "asc").map((x) => x.pid), [2, 1, 3]);
+});
+
+test("sorting by name ignores case and does not change the input", () => {
+  const list = [p(1, "beta"), p(2, "Alpha")];
+  assert.deepEqual(sortProcesses(list, "name", "asc").map((x) => x.name), ["Alpha", "beta"]);
+  assert.equal(list[0].name, "beta");
+});
+
+test("filter matches name, pid, user and path", () => {
+  const list = [p(10, "chrome.exe", { user: "PC\\bob", path: "C:\\x\\chrome.exe" }), p(20, "notepad.exe")];
+  assert.equal(filterProcesses(list, "CHROME").length, 1);
+  assert.equal(filterProcesses(list, "20")[0].name, "notepad.exe");
+  assert.equal(filterProcesses(list, "bob").length, 1);
+  assert.equal(filterProcesses(list, "  ").length, 2);
+});
+
+test("only unprotected, identifiable processes can be ended", () => {
+  assert.equal(canEndProcess(p(1, "a")), true);
+  assert.equal(canEndProcess(p(1, "a", { critical: true })), false);
+  assert.equal(canEndProcess(p(1, "a", { start_key: null })), false);
+  assert.equal(canEndProcess(null), false);
+  assert.equal(processKey(p(7, "a")), "7:7");
+  assert.match(endProcessMessage(p(7, "a.exe")), /Unsaved work/);
+});
+
+test("missing readings show a dash, never a made-up number", () => {
+  assert.equal(cpuText(p(1, "a")), "-");
+  assert.equal(cpuText(p(1, "a", { cpu_percent: 3.456 })), "3.5%");
+  assert.equal(memoryText(p(1, "a")), "-");
+  assert.deepEqual(processTotals([p(1, "a", { memory_bytes: 5 }), p(2, "b")]), { count: 2, memory: 5 });
+});
+
+const s = (name, extra = {}) => ({ name, display_name: name, description: null, account: null, state: "running", start_type: "automatic", can_stop: true, critical: false, ...extra });
+
+test("service filter by state and text", () => {
+  const list = [s("Spooler", { description: "Prints" }), s("Other", { state: "stopped" })];
+  assert.equal(filterServices(list, "", "running").length, 1);
+  assert.equal(filterServices(list, "", "stopped")[0].name, "Other");
+  assert.equal(filterServices(list, "prints").length, 1);
+  assert.deepEqual(serviceCounts(list), { total: 2, running: 1 });
+});
+
+test("critical services offer no stop, restart or change", () => {
+  const a = serviceActions(s("RpcSs", { critical: true }));
+  assert.deepEqual([a.start, a.stop, a.restart, a.change], [false, false, false, false]);
+  assert.match(a.reason, /Windows needs/);
+});
+
+test("actions follow the service state", () => {
+  assert.equal(serviceActions(s("a")).stop, true);
+  assert.equal(serviceActions(s("a", { can_stop: false })).stop, false);
+  assert.equal(serviceActions(s("a", { state: "stopped" })).start, true);
+  assert.equal(serviceActions(s("a", { state: "stopped", start_type: "disabled" })).start, false);
+  assert.equal(serviceActions(s("a", { start_type: "boot" })).change, false);
+  assert.equal(serviceActions(null).start, false);
+});
+
+test("labels are plain words", () => {
+  assert.equal(stateLabel("start_pending"), "Starting");
+  assert.equal(stateLabel("nonsense"), "Unknown");
+  assert.equal(startTypeLabel("automatic_delayed"), "Automatic (delayed)");
+  assert.match(startTypeMessage(s("Spooler"), "disabled"), /from Automatic to Disabled/);
+});

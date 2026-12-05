@@ -1,0 +1,59 @@
+# fluxCare cleaning rules: Applications. Browsers are handled by CarePrivacy
+# (Phase 4), not here.
+
+[[rule]]
+id = "applications.nvidia-shader-cache"
+name = "NVIDIA shader cache"
+category = "Applications"
+description = "Shader caches saved by NVIDIA graphics drivers. They are rebuilt when needed."
+default = true
+risk = "low"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\NVIDIA\\DXCache"
+kind = "files"
+recurse = true
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\NVIDIA\\GLCache"
+kind = "files"
+recurse = true
+
+[[rule]]
+id = "applications.amd-shader-cache"
+name = "AMD shader cache"
+category = "Applications"
+description = "Shader caches saved by AMD graphics drivers. They are rebuilt when needed."
+default = true
+risk = "low"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\AMD\\DxCache"
+kind = "files"
+recurse = true
+
+[[rule]]
+id = "applications.pip-cache"
+name = "Python pip download cache"
+category = "Applications"
+description = "Packages pip saved so it can install them again faster. pip downloads them again when needed."
+default = false
+risk = "low"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\pip\\Cache"
+kind = "files"
+recurse = true
+
+[[rule]]
+id = "applications.npm-cache"
+name = "npm download cache"
+category = "Applications"
+description = "Packages npm saved so it can install them again faster. npm downloads them again when needed."
+default = false
+risk = "low"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\npm-cache"
+kind = "files"
+recurse = true

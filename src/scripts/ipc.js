@@ -1,0 +1,126 @@
+// The only place the frontend talks to Rust. Every call goes through a named,
+// permission-checked Tauri command. There is no generic "run this" channel.
+
+/** Normalizes anything thrown by invoke() into `{ code, message }`. */
+export function normalizeError(error) {
+  if (error && typeof error === "object" && typeof error.message === "string") {
+    return {
+      code: typeof error.code === "string" ? error.code : "unknown",
+      message: error.message,
+    };
+  }
+  if (typeof error === "string" && error.length > 0) {
+    return { code: "unknown", message: error };
+  }
+  return { code: "unknown", message: "Something went wrong." };
+}
+
+function getInvoke(globalObject = globalThis) {
+  return globalObject.__TAURI__?.core?.invoke ?? null;
+}
+
+/** Calls a Rust command. Rejects with a normalized `{ code, message }`. */
+export async function call(command, args = {}, globalObject = globalThis) {
+  const invoke = getInvoke(globalObject);
+  if (!invoke) {
+    throw { code: "unavailable", message: "fluxCare is not running inside its desktop shell." };
+  }
+  try {
+    return await invoke(command, args);
+  } catch (error) {
+    throw normalizeError(error);
+  }
+}
+
+export function getAppInfo() {
+  return call("get_app_info");
+}
+
+/** Windows, CPU model, device, memory and drives. */
+export function getSystemSnapshot() {
+  return call("get_system_snapshot");
+}
+
+/** CPU percent (null until two samples exist) and memory, for live meters. */
+export function getLiveUsage() {
+  return call("get_live_usage");
+}
+
+/** The built-in cleaning rules (id, name, category, risk, folders). */
+export function listRules() {
+  return call("list_rules");
+}
+
+/** Dry run for the given rule ids. Only ids are sent, never paths. Changes nothing. */
+export function scanRules(ruleIds) {
+  return call("scan_rules", { ruleIds });
+}
+
+export function cancelScan() {
+  return call("cancel_scan");
+}
+
+/**
+ * Removes what the scan with `scanId` found for `ruleIds`. Only ids go to
+ * Rust, never paths. `mode` is "recycle" or "permanent". Call it only after
+ * the user confirmed.
+ */
+export function cleanRules(scanId, ruleIds, mode) {
+  return call("clean_rules", { scanId, ruleIds, mode });
+}
+
+export function getCleanHistory(limit = 10) {
+  return call("get_clean_history", { limit });
+}
+
+/** Running processes with memory and CPU. Read-only. */
+export function listProcesses() {
+  return call("list_processes");
+}
+
+/** Ends one process. `startKey` and `name` come from the list, so only the process the user saw can be ended. */
+export function endProcess(pid, startKey, name) {
+  return call("end_process", { pid, startKey, name });
+}
+
+export function listServices() {
+  return call("list_services");
+}
+
+/** `action` is "start", "stop" or "restart". */
+export function controlService(name, action) {
+  return call("control_service", { name, action });
+}
+
+/** Resolves to the previous start type. */
+export function setServiceStartType(name, startType) {
+  return call("set_service_start_type", { name, startType });
+}
+
+/** Listens for scan and clean progress. Resolves to a function that stops listening. */
+export function listStartupEntries() {
+  return call("list_startup_entries");
+}
+
+export function setStartupEnabled(id, enabled) {
+  return call("set_startup_enabled", { id, enabled });
+}
+
+export async function onProgress(handler, globalObject = globalThis) {
+  const listen = globalObject.__TAURI__?.event?.listen;
+  if (!listen) return () => {};
+  try {
+    return await listen("fluxcare-progress", (event) => handler(event.payload));
+  } catch {
+    return () => {};
+  }
+}
+
+/** Best effort: sends an error to the local log file. Never throws. */
+export async function reportFrontendError(source, message) {
+  try {
+    await call("report_frontend_error", { source: String(source), message: String(message) });
+  } catch {
+    // Logging must never cause another error.
+  }
+}

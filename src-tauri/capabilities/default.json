@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Minimum permissions for the main fluxCare window. No filesystem, shell or network access.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "allow-get-app-info",
+    "allow-report-frontend-error",
+    "allow-get-system-snapshot",
+    "allow-get-live-usage",
+    "allow-list-rules",
+    "allow-scan-rules",
+    "allow-cancel-scan",
+    "allow-clean-rules",
+    "allow-get-clean-history",
+    "allow-list-processes",
+    "allow-end-process",
+    "allow-list-services",
+    "allow-control-service",
+    "allow-set-service-start-type",
+    "allow-list-startup-entries",
+    "allow-set-startup-enabled"
+  ]
+}
+

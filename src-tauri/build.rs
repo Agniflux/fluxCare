@@ -1,0 +1,28 @@
+use tauri_build::{AppManifest, Attributes};
+
+/// Every IPC command the frontend may call must be listed here.
+/// Tauri then generates an `allow-<command>` permission for each one and
+/// `capabilities/default.json` grants them explicitly. Nothing else is callable.
+const COMMANDS: &[&str] = &[
+    "get_app_info",
+    "report_frontend_error",
+    "get_system_snapshot",
+    "get_live_usage",
+    "list_rules",
+    "scan_rules",
+    "cancel_scan",
+    "clean_rules",
+    "get_clean_history",
+    "list_processes",
+    "end_process",
+    "list_services",
+    "control_service",
+    "set_service_start_type",
+    "list_startup_entries",
+    "set_startup_enabled",
+];
+
+fn main() {
+    tauri_build::try_build(Attributes::new().app_manifest(AppManifest::new().commands(COMMANDS)))
+        .expect("failed to run tauri-build");
+}

@@ -1,0 +1,67 @@
+//! fluxCare backend. All filesystem and Windows operations live in Rust and are
+//! exposed to the frontend only through narrowly scoped Tauri commands.
+
+pub mod cleaner;
+pub mod cli;
+pub mod commands;
+pub mod error;
+pub mod manage;
+pub mod models;
+pub mod rules;
+pub mod safety;
+pub mod sys;
+
+use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
+
+/// Local-only logging: stdout (debug builds) and a rotating file in the app log
+/// directory. Nothing is sent over the network.
+fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    let mut targets = vec![Target::new(TargetKind::LogDir {
+        file_name: Some("fluxcare".into()),
+    })];
+    if cfg!(debug_assertions) {
+        targets.push(Target::new(TargetKind::Stdout));
+    }
+    tauri_plugin_log::Builder::new()
+        .targets(targets)
+        .level(log::LevelFilter::Info)
+        .max_file_size(1_000_000)
+        .rotation_strategy(RotationStrategy::KeepOne)
+        .build()
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(log_plugin())
+        .manage(commands::system::CpuSampler::new())
+        .manage(commands::rules::ScanState::new())
+        .manage(commands::processes::ProcessSampler::new())
+        .invoke_handler(tauri::generate_handler![
+            commands::processes::list_processes,
+            commands::processes::end_process,
+            commands::services::list_services,
+            commands::services::control_service,
+            commands::services::set_service_start_type,
+            commands::startup::list_startup_entries,
+            commands::startup::set_startup_enabled,
+            commands::rules::list_rules,
+            commands::rules::scan_rules,
+            commands::rules::cancel_scan,
+            commands::rules::clean_rules,
+            commands::rules::get_clean_history,
+            commands::app::get_app_info,
+            commands::app::report_frontend_error,
+            commands::system::get_system_snapshot,
+            commands::system::get_live_usage,
+        ])
+        .setup(|_app| {
+            log::info!(
+                "{} {} started",
+                models::PRODUCT_NAME,
+                env!("CARGO_PKG_VERSION")
+            );
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running fluxCare");
+}

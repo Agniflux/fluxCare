@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>fluxCare</title>
+    <!-- Built from styles/app.css by Tailwind CSS ("npm run css"). -->
+    <link rel="stylesheet" href="styles/app.css" />
+    <script type="module" src="scripts/app.js"></script>
+  </head>
+  <body>
+    <a
+      class="absolute left-2 -top-12 z-[100] px-4 py-2 rounded-md bg-brand text-on-action focus:top-2"
+      href="#view"
+      >Skip to content</a
+    >
+    <div class="grid h-full grid-cols-[248px_1fr] max-[960px]:grid-cols-[208px_1fr]">
+      <!-- Flowbite sidebar pattern -->
+      <aside class="flex flex-col gap-4 p-4 overflow-y-auto bg-sidebar border-r border-default">
+        <!-- Brand-deep logo in light theme (7.3:1 on the sidebar), white logo in dark theme (10.9:1). -->
+        <div class="px-4 py-3">
+          <img class="block w-full h-auto dark:hidden" src="assets/brand/fluxcare-horizontal.svg" alt="fluxCare" />
+          <img
+            class="hidden w-full h-auto dark:block"
+            src="assets/brand/fluxcare-horizontal-white.svg"
+            alt="fluxCare"
+          />
+        </div>
+        <nav id="nav" class="flex flex-col gap-1" aria-label="Main"></nav>
+        <p class="mt-auto text-caption text-body-subtle">Your PC. In Good Health.</p>
+      </aside>
+      <main id="view" class="overflow-y-auto p-8 max-[960px]:p-6 outline-none" tabindex="-1"></main>
+    </div>
+    <div
+      id="toasts"
+      class="fixed right-4 bottom-4 z-50 flex flex-col gap-2"
+      aria-live="polite"
+      aria-atomic="false"
+    ></div>
+  </body>
+</html>
