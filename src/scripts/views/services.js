@@ -1,40 +1,76 @@
 import {
+  SERVICE_DEFAULT_DIRECTION,
   SETTABLE_START_TYPES,
   filterServices,
   serviceActionMessage,
   serviceActions,
   serviceCounts,
   startTypeLabel,
+  sortServices,
   startTypeMessage,
+  stateIcon,
   stateLabel,
 } from "../manage-model.js";
-import { confirmDialog, createBadge, createButton, createCard, el, pageHeader, toast } from "../components.js";
+import {
+  confirmDialog,
+  createBadge,
+  createButton,
+  createCard,
+  createSearch,
+  createSelect,
+  el,
+  factList,
+  icon,
+  infoCaption,
+  pageHeader,
+  sortHeader,
+  toast,
+} from "../components.js";
 import { controlService, listServices, setServiceStartType } from "../ipc.js";
 
+const COLUMNS = [
+  { key: "name", label: "Name", align: "left" },
+  { key: "status", label: "Status", align: "left", width: "w-32" },
+  { key: "start", label: "Start type", align: "left", width: "w-42" },
+  { key: "pid", label: "PID", align: "right", width: "w-[72px]" },
+];
+
+const DOT_TONES = { success: "bg-status-success", warning: "bg-status-warning", neutral: "bg-default" };
+
+/** Status with a small filled icon. The text label is always there, so colour is never the only cue. */
+function statusCell(state) {
+  const look = stateIcon(state);
+  const glyph = icon(look.icon);
+  glyph.classList.add("size-2.5", look.tone === "neutral" ? "text-heading" : "text-on-warning");
+  return el("span", { class: "inline-flex items-center gap-1.5 text-heading" }, [
+    el("span", { class: `inline-flex items-center justify-center shrink-0 size-4 rounded-full ${DOT_TONES[look.tone]}`, "aria-hidden": "true" }, glyph),
+    stateLabel(state),
+  ]);
+}
+
 export async function renderServices() {
-  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px]" }, [
+  const root = el("div", { class: "flex flex-col gap-3 max-w-[1000px] [&>header]:mb-3" }, [
     pageHeader("Services", "Windows services and their settings. Changing one needs administrator rights and your confirmation."),
   ]);
 
-  const state = { list: [], query: "", filter: "all", selected: null, busy: false };
+  const state = { list: [], query: "", filter: "all", selected: null, busy: false, sort: { key: "name", dir: "asc" } };
 
-  const summary = el("p", { class: "m-0 text-body-subtle", role: "status", "aria-live": "polite" });
-  const search = el("input", {
-    type: "search",
-    placeholder: "Search by name or description",
-    "aria-label": "Search services",
-    class: "w-full max-w-[320px] px-3 py-2 rounded-md border border-control bg-page text-heading",
-  });
-  const filter = el(
-    "select",
-    { "aria-label": "Show", class: "px-3 py-2 rounded-md border border-control bg-page text-heading" },
-    [
-      el("option", { value: "all", text: "All services" }),
-      el("option", { value: "running", text: "Running" }),
-      el("option", { value: "stopped", text: "Stopped" }),
+  const summary = el("p", { class: "m-0 text-caption text-body-subtle", role: "status", "aria-live": "polite" });
+  const searchField = createSearch({ label: "Search services", placeholder: "Search by name or description", width: "flex-1 min-w-55 max-w-[360px]" });
+  const search = searchField.input;
+  const filterField = createSelect({
+    label: "Show",
+    value: "all",
+    width: "w-42",
+    options: [
+      { value: "all", text: "All services" },
+      { value: "running", text: "Running" },
+      { value: "stopped", text: "Stopped" },
     ],
-  );
+  });
+  const filter = filterField.select;
   const refreshButton = createButton({ label: "Refresh", variant: "secondary", iconName: "refresh-cw", onClick: () => reload() });
+  const head = el("tr", { class: "h-9" });
   const body = el("tbody");
   const detail = el("div");
 
@@ -42,15 +78,37 @@ export async function renderServices() {
     return state.list.find((s) => s.name === state.selected) ?? null;
   }
 
+  function renderHead() {
+    head.replaceChildren(
+      ...COLUMNS.map((column) => {
+        const active = state.sort.key === column.key;
+        return sortHeader({
+          label: column.label,
+          align: column.align,
+          active,
+          dir: state.sort.dir,
+          extraClass: `sticky top-0 z-[1] bg-tint border-b border-default ${column.width ?? ""}`,
+          onClick: () => {
+            state.sort = active
+              ? { key: column.key, dir: state.sort.dir === "asc" ? "desc" : "asc" }
+              : { key: column.key, dir: SERVICE_DEFAULT_DIRECTION[column.key] };
+            renderRows();
+          },
+        });
+      }),
+    );
+  }
+
   function renderRows() {
-    const visible = filterServices(state.list, state.query, state.filter);
+    renderHead();
+    const visible = sortServices(filterServices(state.list, state.query, state.filter), state.sort.key, state.sort.dir);
     body.replaceChildren(
       ...visible.map((s) => {
         const selected = s.name === state.selected;
         return el(
           "tr",
           {
-            class: `cursor-pointer border-t border-default hover:bg-nav-hover ${selected ? "bg-nav-hover" : ""}`,
+            class: `h-8 cursor-pointer border-b border-default last:border-b-0 hover:bg-nav-hover ${selected ? "bg-nav-hover" : ""}`,
             "aria-selected": String(selected),
             tabindex: "0",
             onClick: () => select(s),
@@ -62,13 +120,14 @@ export async function renderServices() {
             },
           },
           [
-            el("td", { class: "px-3 py-1.5 text-heading" }, [
-              s.display_name,
-              s.critical ? el("span", { class: "ml-2" }, createBadge("Protected")) : null,
-            ]),
-            el("td", { class: "px-3 py-1.5", text: stateLabel(s.state) }),
-            el("td", { class: "px-3 py-1.5", text: startTypeLabel(s.start_type) }),
-            el("td", { class: "px-3 py-1.5 text-right", text: s.pid ? String(s.pid) : "-" }),
+            el("td", { class: "px-3 py-1 text-heading max-w-0" },
+              el("div", { class: "flex items-center gap-2 min-w-0" }, [
+                el("span", { class: "truncate", text: s.display_name }),
+                s.critical ? createBadge("Protected") : null,
+              ])),
+            el("td", { class: "px-3 py-1" }, statusCell(s.state)),
+            el("td", { class: "px-3 py-1", text: startTypeLabel(s.start_type) }),
+            el("td", { class: "px-3 py-1 text-right", text: s.pid ? String(s.pid) : "-" }),
           ],
         );
       }),
@@ -85,35 +144,44 @@ export async function renderServices() {
     }
     const can = serviceActions(s);
     const disabled = (allowed) => state.busy || !allowed;
-    const typeSelect = el(
-      "select",
-      { "aria-label": "Start type", class: "px-3 py-2 rounded-md border border-control bg-page text-heading", disabled: disabled(can.change) },
-      SETTABLE_START_TYPES.map((type) => el("option", { value: type, text: startTypeLabel(type), selected: type === s.start_type })),
-    );
-    const rows = [
+    const typeField = createSelect({
+      id: "service-start-type",
+      value: s.start_type,
+      disabled: disabled(can.change),
+      width: "w-46",
+      options: SETTABLE_START_TYPES.map((type) => ({ value: type, text: startTypeLabel(type) })),
+    });
+    const typeSelect = typeField.select;
+    const facts = factList([
       ["Name", s.name],
       ["Runs as", s.account ?? "-"],
-      ["Program", s.binary_path ?? "-"],
-    ];
+      ["Program path", s.binary_path ?? "-"],
+    ]);
+    facts.classList.add("text-cell", "[&_dd]:break-all");
     detail.replaceChildren(
       createCard({
         title: s.display_name,
         children: [
-          el("p", { class: "m-0", text: s.description ?? "No description." }),
-          el("dl", { class: "grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 m-0 text-caption" },
-            rows.flatMap(([term, value]) => [el("dt", { class: "text-body-subtle", text: term }), el("dd", { class: "m-0 text-heading break-all", text: value })])),
+          el("p", { class: "m-0 -mt-2", text: s.description ?? "No description." }),
+          facts,
           can.reason ? el("p", { class: "m-0 text-caption text-body-subtle", text: can.reason }) : null,
-          el("div", { class: "flex flex-wrap items-center gap-2" }, [
-            createButton({ label: "Start", variant: "secondary", disabled: disabled(can.start), onClick: () => act(s, "start") }),
-            createButton({ label: "Stop", variant: "secondary", disabled: disabled(can.stop), onClick: () => act(s, "stop") }),
-            createButton({ label: "Restart", variant: "secondary", disabled: disabled(can.restart), onClick: () => act(s, "restart") }),
-            el("span", { class: "ml-2 text-body-subtle", text: "Start type" }),
-            typeSelect,
-            createButton({
-              label: "Apply",
-              disabled: disabled(can.change),
-              onClick: () => changeType(s, typeSelect.value),
-            }),
+          // Two groups: run controls on the left, start type on the right, split by a divider.
+          el("div", { class: "flex flex-wrap items-center gap-x-4 gap-y-3 pt-3 border-t border-default" }, [
+            el("div", { class: "flex flex-wrap items-center gap-2", role: "group", "aria-label": "Run" }, [
+              createButton({ label: "Start", variant: "secondary", iconName: "play", disabled: disabled(can.start), onClick: () => act(s, "start") }),
+              createButton({ label: "Stop", variant: "secondary", iconName: "square", disabled: disabled(can.stop), onClick: () => act(s, "stop") }),
+              createButton({ label: "Restart", variant: "secondary", iconName: "rotate-ccw", disabled: disabled(can.restart), onClick: () => act(s, "restart") }),
+            ]),
+            el("span", { class: "h-7 w-px bg-default max-[720px]:hidden", "aria-hidden": "true" }),
+            el("div", { class: "flex flex-wrap items-center gap-2" }, [
+              el("label", { for: "service-start-type", class: "text-cell text-heading", text: "Start type" }),
+              typeField.element,
+              createButton({
+                label: "Apply",
+                disabled: disabled(can.change),
+                onClick: () => changeType(s, typeSelect.value),
+              }),
+            ]),
           ]),
         ],
       }),
@@ -160,6 +228,7 @@ export async function renderServices() {
       message: serviceActionMessage(s, action),
       confirmLabel: action === "start" ? "Start" : action === "stop" ? "Stop" : "Restart",
       destructive: action !== "start",
+      confirmIcon: action === "start" ? "play" : action === "stop" ? "square" : "rotate-ccw",
     });
     if (!ok) return;
     await run(() => controlService(s.name, action), `${s.display_name}: done.`);
@@ -173,8 +242,7 @@ export async function renderServices() {
     const ok = await confirmDialog({
       title: "Change start type?",
       message: startTypeMessage(s, startType),
-      confirmLabel: "Change",
-      destructive: startType === "disabled",
+      confirmLabel: "Change start type",
     });
     if (!ok) return;
     await run(async () => {
@@ -198,17 +266,13 @@ export async function renderServices() {
     return root;
   }
 
-  const head = ["Name", "Status", "Start type", "PID"].map((label, i) =>
-    el("th", { scope: "col", class: `sticky top-0 px-3 py-2 bg-tint font-normal ${i === 3 ? "text-right" : "text-left"}`, text: label }),
-  );
   root.append(
-    el("div", { class: "flex flex-wrap items-center gap-3" }, [search, filter, refreshButton]),
+    el("div", { class: "flex flex-wrap items-center gap-3" }, [searchField.element, filterField.element, refreshButton]),
     summary,
     el("div", { class: "max-h-[40vh] overflow-auto border border-default rounded-md" },
-      el("table", { class: "w-full text-cell border-collapse" }, [el("thead", {}, el("tr", {}, head)), body])),
+      el("table", { class: "w-full table-fixed text-cell border-collapse" }, [el("thead", {}, head), body])),
     detail,
-    el("p", { class: "m-0 text-caption text-body-subtle" },
-      "Starting, stopping and changing services needs administrator rights. If Windows refuses, start fluxCare as administrator."),
+    infoCaption("Starting, stopping and changing services needs administrator rights. If Windows refuses, start fluxCare as administrator."),
   );
   render();
   return root;

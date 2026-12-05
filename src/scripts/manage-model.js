@@ -127,3 +127,28 @@ export function serviceCounts(list) {
     running: list.filter((s) => s.state === "running").length,
   };
 }
+
+const SERVICE_SORTS = {
+  name: (a, b) => a.display_name.localeCompare(b.display_name, "en", { sensitivity: "base" }),
+  status: (a, b) => stateLabel(a.state).localeCompare(stateLabel(b.state), "en"),
+  start: (a, b) => startTypeLabel(a.start_type).localeCompare(startTypeLabel(b.start_type), "en"),
+  pid: (a, b) => (a.pid || 0) - (b.pid || 0),
+};
+
+/** Default direction per service column: text A to Z, PID largest first. */
+export const SERVICE_DEFAULT_DIRECTION = { name: "asc", status: "asc", start: "asc", pid: "desc" };
+
+/** Sorts services; ties fall back to the display name so the order is stable. */
+export function sortServices(list, key, direction) {
+  const compare = SERVICE_SORTS[key] ?? SERVICE_SORTS.name;
+  const sign = direction === "desc" ? -1 : 1;
+  return [...list].sort((a, b) => sign * compare(a, b) || SERVICE_SORTS.name(a, b));
+}
+
+/** Icon and tone for a service state. The label is always shown next to it. */
+export function stateIcon(state) {
+  if (state === "running") return { icon: "play", tone: "success" };
+  if (state === "stopped") return { icon: "square", tone: "neutral" };
+  if (state === "paused") return { icon: "pause", tone: "warning" };
+  return { icon: "loader", tone: "warning" };
+}

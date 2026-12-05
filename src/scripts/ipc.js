@@ -106,6 +106,10 @@ export function setStartupEnabled(id, enabled) {
   return call("set_startup_enabled", { id, enabled });
 }
 
+export function listStartupChanges(limit = 20) {
+  return call("list_startup_changes", { limit });
+}
+
 export async function onProgress(handler, globalObject = globalThis) {
   const listen = globalObject.__TAURI__?.event?.listen;
   if (!listen) return () => {};

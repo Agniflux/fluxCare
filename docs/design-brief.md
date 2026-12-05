@@ -113,8 +113,8 @@ Rules:
 ## 8. Layout and navigation
 - Window: 1100 x 720 default, 860 x 560 minimum. Sidebar 248 px (208 px below 960 px wide) plus content, max content width 880 px, wider for data tables.
 - Sidebar: logo panel, grouped navigation, one-line footer with the tagline. Active item uses `--nav-active-bg`; `aria-current="page"`.
-- Current navigation (Phase 1): Overview, CareClean, CarePrivacy, CareStartup, CareUninstall, CareStorage, CareMonitor, CareRepair, Settings. Modules not built show a "Soon" badge and an honest empty state.
-- **Planned grouping (from Phase 3):** **Clean** (CareClean, CarePrivacy, CareRegistry), **Manage** (CareStartup, CareUninstall, CareStorage), **Maintain** (CareMonitor, CareRepair, CareUpdate), then Settings. Group labels are small caps text, not collapsible.
+- Current navigation: Overview, Clean, Privacy, Startup, Uninstall, Storage, Monitor, Processes, Services, Repair, Settings. The list has no badges (UI mockups, 2026-12-06); a module not built yet opens an honest "Not available yet" page and shows no sample data.
+- **Planned grouping (from Phase 3):** **Clean** (Clean, Privacy, Registry), **Manage** (Startup, Uninstall, Storage), **Maintain** (Monitor, Repair, Update), then Settings. Group labels are small caps text, not collapsible.
 - No promotional banners, no upgrade buttons, no count badges that imply problems. A count may appear only as a neutral number of items a user can act on, and only after the user has run a scan.
 
 ## 9. Component inventory
@@ -126,21 +126,21 @@ To build, with the phase that needs each:
 
 | Component | Used by | Phase |
 | --- | --- | --- |
-| Tri-state checkbox tree (group, items, "select all", "N selected") | CareClean, CarePrivacy | 3 |
-| Tab bar (Junk / Browser / Registry; startup apps / tasks / context menu / services) | CareClean, CareStartup | 3, 5 |
-| Results table with expandable category rows, size column, file paths | CareClean, CareStorage | 3 |
+| Tri-state checkbox tree (group, items, "select all", "N selected") | Clean, Privacy | 3 |
+| Tab bar (Files / Registry on Clean; browser data lives only in Privacy; startup apps / tasks / context menu / services) | Clean, Startup | 3, 5 |
+| Results table with expandable category rows, size column, file paths | Clean, Storage | 3 |
 | Action bar (selection summary left, secondary and primary buttons right) | all scan pages | 3 |
 | Progress bar with live item label and cancel | scans | 2.5/3 |
-| Toggle row (name, publisher, path, switch, overflow menu) | CareStartup | 5 |
-| Sortable table with search (name, date, size, usage) | CareUninstall | 6 |
-| Drive and folder picker | CareStorage duplicates | 7 |
-| Gauge and sparkline for CPU, memory, disk (real values only) | Overview, CareMonitor | 2, 7 |
+| Toggle row (name, publisher, path, switch, overflow menu) | Startup | 5 |
+| Sortable table with search (name, date, size, usage) | Uninstall | 6 |
+| Drive and folder picker | Storage duplicates | 7 |
+| Gauge and sparkline for CPU, memory, disk (real values only) | Overview, Monitor | 2, 7 |
 | Typed-confirmation dialog (user types a word to enable the button) | credentials, wipe, registry | 8.5 |
-| Backup and restore list (date, what changed, restore button) | CareRegistry, CareStartup | 5, 8.5 |
+| Backup and restore list (date, what changed, restore button) | Registry, Startup | 5, 8.5 |
 | Inline notice (info, warning, error with icon and label) | everywhere | 2 |
 
 ## 10. Key flows
-**Scan, review, confirm, result (CareClean, Phase 3)**
+**Scan, review, confirm, result (Clean, Phase 3)**
 1. Left: category tree with defaults from the rules. Right: short explanation until a scan exists.
 2. Scan: progress with the rule being checked; cancel always available; unreadable folders are counted and listed.
 3. Review: categories sorted by size, each expandable to exact paths, sizes and the rule that matched. User can untick any item. Nothing is deleted yet.

@@ -25,3 +25,32 @@ test("wording says nothing is removed", () => {
   assert.match(startupNote(e("A", { all_users: true })), /administrator/);
   assert.equal(startupNote(e("A")), "");
 });
+
+import { TABS, changeText, menuItems, restorable } from "../../src/scripts/startup-model.js";
+
+test("tabs match the brief and only Services links away", () => {
+  assert.deepEqual(TABS.map((t) => t.label), ["Startup apps", "Scheduled tasks", "Context menu", "Services"]);
+  assert.equal(TABS.find((t) => t.link).id, "services");
+});
+
+test("menu items follow the entry state and busy flag", () => {
+  const calls = [];
+  const items = menuItems(e("A", { enabled: false }), { busy: true, onToggle: (x) => calls.push(x.name), onCopy: (t) => calls.push(t) });
+  assert.equal(items[0].label, "Turn on");
+  assert.equal(items[0].disabled, true);
+  items[1].onSelect();
+  assert.deepEqual(calls, [e("A").command]);
+});
+
+test("only the newest change per entry can be restored, and only if it still differs", () => {
+  const list = [e("A", { id: "a", enabled: false }), e("B", { id: "b", enabled: true })];
+  const changes = [
+    { id: "a", name: "A", enabled: false, was_enabled: true, at_unix: 9 },
+    { id: "a", name: "A", enabled: true, was_enabled: false, at_unix: 5 },
+    { id: "b", name: "B", enabled: true, was_enabled: true, at_unix: 4 },
+    { id: "gone", name: "G", enabled: false, was_enabled: true, at_unix: 3 },
+  ];
+  const got = restorable(changes, list);
+  assert.deepEqual(got.map((x) => x.entry.id), ["a"]);
+  assert.equal(changeText(changes[0]), "A turned off");
+});

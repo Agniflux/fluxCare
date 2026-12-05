@@ -21,9 +21,9 @@
     >
     <div class="grid h-full grid-cols-[248px_1fr] max-[960px]:grid-cols-[208px_1fr]">
       <!-- Flowbite sidebar pattern -->
-      <aside class="flex flex-col gap-4 p-4 overflow-y-auto bg-sidebar border-r border-default">
+      <aside class="flex flex-col gap-4 max-[960px]:gap-2 p-4 overflow-y-auto bg-sidebar border-r border-default">
         <!-- Brand-deep logo in light theme (7.3:1 on the sidebar), white logo in dark theme (10.9:1). -->
-        <div class="px-4 py-3">
+        <div class="px-4 py-3 max-[960px]:px-2 max-[960px]:py-1">
           <img class="block w-full h-auto dark:hidden" src="assets/brand/fluxcare-horizontal.svg" alt="fluxCare" />
           <img
             class="hidden w-full h-auto dark:block"
@@ -31,7 +31,7 @@
             alt="fluxCare"
           />
         </div>
-        <nav id="nav" class="flex flex-col gap-1" aria-label="Main"></nav>
+        <nav id="nav" class="flex flex-col gap-1 max-[960px]:gap-0" aria-label="Main"></nav>
         <p class="mt-auto text-caption text-body-subtle">Your PC. In Good Health.</p>
       </aside>
       <main id="view" class="overflow-y-auto p-8 max-[960px]:p-6 outline-none" tabindex="-1"></main>

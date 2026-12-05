@@ -1,11 +1,40 @@
 import { cleanSummary, cleanableIds, countText, needsAnalysis, resultFor, resultNotes, resultText, selectionTotals, triState } from "../clean-model.js";
-import { browserRules, closeFirstText, groupByTopic, openBrowsers, privacyConfirmMessage, topicNote } from "../privacy-model.js";
-import { confirmDialog, createButton, createCard, createCheckbox, createMeter, createRadio, el, emptyState, pageHeader, toast } from "../components.js";
+import { browserRules, closeFirstTitle, groupByTopic, openBrowsers, privacyConfirmMessage, topicCaution, topicNote } from "../privacy-model.js";
+import {
+  confirmDialog,
+  createBadge,
+  createButton,
+  createCard,
+  createCheckbox,
+  createMeter,
+  createNotice,
+  createRadio,
+  el,
+  emptyState,
+  icon,
+  infoCaption,
+  pageHeader,
+  toast,
+} from "../components.js";
 import { formatBytes } from "../format.js";
 import { cancelScan, cleanRules, listRules, onProgress, scanRules } from "../ipc.js";
 
 // Privacy page: browser data grouped by kind (cache, cookies, history), with one
 // row per installed browser. Same safe flow as Clean: analyze, review, confirm.
+
+const ICON_BUTTON = "inline-flex items-center justify-center size-6 shrink-0 rounded-sm text-heading cursor-pointer hover:bg-nav-hover";
+
+function chevron(open) {
+  const node = icon(open ? "chevron-up" : "chevron-down");
+  node.classList.add("size-4");
+  return node;
+}
+
+function noteLine(text, extra = "") {
+  const symbol = icon("info");
+  symbol.classList.add("size-4", "shrink-0", "mt-px");
+  return el("p", { class: `m-0 flex items-start gap-1.5 text-caption ${extra}` }, [symbol, text]);
+}
 
 const MODE_TEXT = {
   permanent: "Delete permanently (recommended: nothing is kept)",
@@ -13,7 +42,7 @@ const MODE_TEXT = {
 };
 
 export async function renderPrivacy() {
-  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px] min-h-full" }, [
+  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px] min-h-full [&>header]:mb-2" }, [
     pageHeader("Privacy", "Remove browser cache, cookies and history. Passwords, bookmarks and extensions are never touched."),
   ]);
 
@@ -35,15 +64,33 @@ export async function renderPrivacy() {
     report: null,
     mode: "permanent",
     busy: null,
+    open: new Set(groupByTopic(rules).map((g) => g.topic)), // expanded groups
   };
 
-  const table = el("div", { class: "border border-default rounded-md overflow-hidden" });
-  const warning = el("p", { class: "m-0 text-caption text-fg-brand", role: "status" });
+  const tableBody = el("tbody");
+  const table = el("div", { class: "overflow-x-auto bg-page border border-default rounded-md" },
+    el("table", { class: "w-full border-collapse text-cell" }, [
+      el("caption", { class: "sr-only", text: "Browser data. Totals count ticked items only." }),
+      el("thead", {}, el("tr", { class: "h-9 text-body-subtle" }, [
+        el("th", { scope: "col", class: "px-3 py-1.5 text-left font-normal", text: "Name" }),
+        el("th", { scope: "col", class: "w-24 px-3 py-1.5 text-right font-normal", text: "Items" }),
+        el("th", { scope: "col", class: "w-28 px-3 py-1.5 text-right font-normal", text: "Size" }),
+      ])),
+      tableBody,
+    ]));
+  const resultsTitle = el("h2", { class: "text-section" });
+  const resultsNote = el("span", { class: "ml-auto text-caption text-body-subtle" });
+  const resultsCard = createCard({
+    children: [el("div", { class: "flex flex-wrap items-baseline gap-x-2 gap-y-1" }, [resultsTitle, resultsNote]), table],
+  });
+  const warning = el("div", { role: "status" });
   const outcome = el("div");
   const meter = createMeter({ label: "Working", percent: null, text: "" });
-  const progress = el("div", { class: "hidden flex flex-col gap-2" }, [
+  const progressTitle = el("h2", { class: "text-section" });
+  const progress = el("section", { class: "hidden flex-col gap-3 p-4 bg-tint border border-default rounded-md" }, [
+    progressTitle,
     meter.element,
-    el("div", { class: "self-start" }, createButton({ label: "Stop", variant: "secondary", onClick: () => cancelScan().catch(() => {}) })),
+    el("div", { class: "self-start" }, createButton({ label: "Stop", variant: "secondary", iconName: "circle-stop", onClick: () => cancelScan().catch(() => {}) })),
   ]);
   const summary = el("p", { class: "m-0 text-heading" });
   const status = el("p", { class: "m-0 text-caption text-body-subtle", role: "status", "aria-live": "polite" });
@@ -59,7 +106,7 @@ export async function renderPrivacy() {
 
   const actionBar = el(
     "div",
-    { class: "sticky bottom-0 z-10 -mx-8 max-[960px]:-mx-6 mt-auto px-8 max-[960px]:px-6 py-3 bg-page border-t border-default" },
+    { class: "sticky -bottom-8 max-[960px]:-bottom-6 z-10 -mx-8 -mb-8 max-[960px]:-mx-6 max-[960px]:-mb-6 mt-auto px-8 max-[960px]:px-6 py-3 bg-page border-t border-default" },
     el("div", { class: "flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-w-[1000px]" }, [
       el("div", { class: "mr-auto flex flex-col" }, [summary, status]),
       analyzeButton,
@@ -78,9 +125,14 @@ export async function renderPrivacy() {
   function renderTable() {
     const busy = state.busy !== null;
     const rows = [];
+    const cells = (count, bytes) => [
+      el("td", { class: "px-3 py-2 text-right align-top whitespace-nowrap", text: state.report ? count.toLocaleString("en-US") : "" }),
+      el("td", { class: "px-3 py-2 text-right align-top whitespace-nowrap", text: state.report ? formatBytes(bytes) : "" }),
+    ];
     for (const group of groupByTopic(state.rules)) {
       const ids = group.rules.map((r) => r.id);
       const tri = triState(ids, state.selected);
+      const open = state.open.has(group.topic);
       const chosen = group.rules.map((r) => resultFor(state.report, r.id)).filter((r, i) => r?.status === "scanned" && state.selected.has(group.rules[i].id));
       const count = chosen.reduce((sum, r) => sum + r.item_count, 0);
       const bytes = chosen.reduce((sum, r) => sum + r.total_bytes, 0);
@@ -91,18 +143,35 @@ export async function renderPrivacy() {
         disabled: busy,
         onChange: (on) => setSelected(ids, on),
       });
+      const caution = topicCaution(group.topic);
       rows.push(
-        el("div", { class: "flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 bg-tint border-b border-default" }, [
-          el("div", { class: "flex flex-col gap-1 min-w-[260px] flex-1" }, [
-            head.element,
-            el("p", { class: "m-0 pl-6 text-caption text-body-subtle", text: topicNote(group.topic) }),
-          ]),
-          state.report ? el("span", { class: "text-heading", text: `${count.toLocaleString("en-US")} items, ${formatBytes(bytes)}` }) : null,
+        el("tr", { class: "border-t border-default first:border-t-0 bg-tint text-heading" }, [
+          el("td", { class: "px-3 py-2" }, el("div", { class: "flex flex-col gap-0.5" }, [
+            el("div", { class: "flex items-center gap-2" }, [
+              el("button", {
+                type: "button",
+                class: ICON_BUTTON,
+                "aria-expanded": String(open),
+                "aria-label": `${open ? "Hide" : "Show"} browsers for ${group.topic}`,
+                onClick: () => {
+                  if (open) state.open.delete(group.topic);
+                  else state.open.add(group.topic);
+                  renderTable();
+                },
+              }, chevron(open)),
+              head.element,
+            ]),
+            el("p", { class: "m-0 pl-14 text-caption text-body-subtle", text: topicNote(group.topic) }),
+            caution ? noteLine(caution, "pl-14 text-fg-brand") : null,
+          ])),
+          ...cells(count, bytes),
         ]),
       );
+      if (!open) continue;
       for (const rule of group.rules) {
         const result = resultFor(state.report, rule.id);
         const notes = resultNotes(result);
+        const scanned = result?.status === "scanned";
         const cb = createCheckbox({
           label: rule.app,
           checked: state.selected.has(rule.id),
@@ -110,18 +179,23 @@ export async function renderPrivacy() {
           onChange: (on) => setSelected([rule.id], on),
         });
         rows.push(
-          el("div", { class: "flex flex-col gap-1 pl-10 pr-4 py-2 border-b border-default last:border-b-0" }, [
-            el("div", { class: "flex flex-wrap items-center gap-x-4 gap-y-1" }, [
-              el("div", { class: "min-w-[220px] flex-1" }, cb.element),
-              rule.running ? el("span", { class: "text-caption text-fg-brand", text: "Open now" }) : null,
-              state.report ? el("span", { class: "text-cell", text: resultText(result) }) : null,
-            ]),
-            ...notes.map((n) => el("p", { class: "m-0 pl-6 text-caption text-body-subtle break-all", text: n })),
+          el("tr", { class: "border-t border-default" }, [
+            el("td", { class: "pl-[60px] pr-3 py-2" }, el("div", { class: "flex flex-col gap-1" }, [
+              el("div", { class: "flex flex-wrap items-center gap-2" }, [
+                cb.element,
+                rule.running ? createBadge("Open, close to clean", "info", "info") : null,
+                state.report && !scanned ? el("span", { class: "text-caption text-body-subtle", text: resultText(result) }) : null,
+              ]),
+              ...notes.map((n) => el("p", { class: "m-0 pl-6 text-caption text-body-subtle break-all", text: n })),
+            ])),
+            ...cells(scanned ? result.item_count : 0, scanned ? result.total_bytes : 0),
           ]),
         );
       }
     }
-    table.replaceChildren(...rows);
+    tableBody.replaceChildren(...rows);
+    resultsTitle.textContent = state.report ? "Analysis results" : "What to check";
+    resultsNote.textContent = state.report ? "Nothing has been removed yet." : "Choose Analyze to see sizes. Nothing is removed until you confirm.";
   }
 
   function refreshControls() {
@@ -131,12 +205,24 @@ export async function renderPrivacy() {
     const canClean = !busy && !stale && !state.report?.cancelled && cleanableIds(state.report, state.selected).length > 0;
     analyzeButton.disabled = busy || state.selected.size === 0;
     analyzeButton.lastChild.textContent = state.report ? "Analyze again" : "Analyze";
+    analyzeButton.querySelector(".icon")?.replaceWith(icon(state.report ? "refresh-cw" : "search"));
     cleanButton.disabled = !canClean;
     summary.textContent = state.report
       ? `${formatBytes(totals.bytes)} (${countText(totals.count)}) selected`
       : `${state.selected.size} of ${state.rules.length} selected`;
-    warning.textContent = closeFirstText(openBrowsers(state.rules, state.selected));
+    const open = openBrowsers(state.rules, state.selected);
+    warning.replaceChildren(
+      open.length
+        ? createNotice({
+            title: closeFirstTitle(open),
+            message: "Files a browser has open are skipped. fluxCare never closes programs for you.",
+            role: "none",
+          })
+        : "",
+    );
     progress.classList.toggle("hidden", !busy);
+    progress.classList.toggle("flex", busy);
+    progressTitle.textContent = state.busy === "clean" ? "Cleaning" : "Analyzing";
     if (busy) return;
     if (state.selected.size === 0) status.textContent = "Tick at least one item, then choose Analyze.";
     else if (!state.report) status.textContent = "Analyzing changes nothing on your PC.";
@@ -151,10 +237,11 @@ export async function renderPrivacy() {
   }
 
   async function withProgress(task, work) {
-    meter.update(null, "Starting...");
+    meter.update(null, "", "Starting...");
     const stop = await onProgress((p) => {
       if (p.task !== task) return;
-      meter.update(p.total > 0 ? (p.done / p.total) * 100 : null, p.label);
+      const percent = p.total > 0 ? (p.done / p.total) * 100 : null;
+      meter.update(percent, percent == null ? "" : `${Math.round(percent)}%`, p.label);
       status.textContent = `${task === "scan" ? "Analyzing" : "Cleaning"}: ${p.label}`;
     });
     try {
@@ -190,6 +277,7 @@ export async function renderPrivacy() {
       message: privacyConfirmMessage(totals, state.mode, openBrowsers(state.rules, new Set(ids))),
       confirmLabel: state.mode === "permanent" ? "Delete permanently" : "Move to Recycle Bin",
       destructive: true,
+      confirmIcon: "trash-2",
     });
     if (!ok) return;
     state.busy = "clean";
@@ -217,12 +305,12 @@ export async function renderPrivacy() {
   }
 
   root.append(
-    table,
     warning,
     progress,
+    resultsCard,
     createCard({ children: modeBox }),
     outcome,
-    el("p", { class: "m-0 text-caption text-body-subtle" }, "fluxCare never removes anything you have not previewed and confirmed. Sign-in sessions end when cookies are removed."),
+    infoCaption("fluxCare never removes anything you have not previewed and confirmed. Passwords, bookmarks and extensions are never touched."),
     actionBar,
   );
   render();

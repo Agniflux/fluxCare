@@ -217,5 +217,65 @@
   .dialog::backdrop {
     background: rgba(0, 20, 40, 0.5);
   }
+
+  /* Checkboxes and radios drawn by fluxCare, so the checked and "some selected"
+     states use the brand fill in both themes (the browser's own drawing does not). */
+  .choice {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin: 0;
+    border: 1px solid var(--border-control);
+    background: var(--surface-page);
+    cursor: pointer;
+    position: relative;
+  }
+  .choice[type="checkbox"] {
+    border-radius: 4px;
+  }
+  .choice[type="radio"] {
+    border-radius: 9999px;
+  }
+  .choice:checked,
+  .choice:indeterminate {
+    background: var(--action-primary);
+    border-color: var(--action-primary);
+  }
+  .choice::before {
+    content: "";
+    background: var(--on-action-primary);
+  }
+  .choice[type="checkbox"]:checked::before {
+    width: 12px;
+    height: 12px;
+    mask: url("../assets/icons/check.svg") center / contain no-repeat;
+  }
+  .choice[type="checkbox"]:indeterminate::before {
+    width: 8px;
+    height: 2px;
+    border-radius: 1px;
+    mask: none;
+  }
+  /* Flowbite's form base draws checked radios with two centred pseudo-elements
+     whose sizes are !important in the base layer (which later layers cannot
+     beat). fluxCare keeps that shape and only sets the colours. */
+  .choice[type="radio"]:checked::before {
+    background-color: var(--action-primary);
+  }
+  .choice[type="radio"]:checked::after {
+    background-color: var(--on-action-primary);
+  }
+  .choice:checked,
+  .choice:indeterminate {
+    color: var(--action-primary);
+    background-image: none !important;
+  }
+  .choice:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 }
 

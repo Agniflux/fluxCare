@@ -20,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "set_service_start_type",
     "list_startup_entries",
     "set_startup_enabled",
+    "list_startup_changes",
 ];
 
 fn main() {

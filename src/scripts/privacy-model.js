@@ -55,3 +55,20 @@ export function privacyConfirmMessage(totals, mode, names) {
   const open = closeFirstText(names);
   return `Remove ${what} of browser data? ${how}${open ? ` ${open}` : ""}`;
 }
+
+/** Short heading for the "browser is open" notice. Empty when none are open. */
+export function closeFirstTitle(names) {
+  if (names.length === 0) return "";
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `Close ${list} to clean ${names.length === 1 ? "its" : "their"} data.`;
+}
+
+const TOPIC_CAUTIONS = {
+  Cookies: "Unticked by default. Removing cookies signs you out of most sites.",
+  "Browsing history": "Unticked by default.",
+};
+
+/** Extra line for kinds of data that start unticked. */
+export function topicCaution(topic) {
+  return TOPIC_CAUTIONS[topic] ?? "";
+}

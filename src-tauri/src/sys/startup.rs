@@ -19,7 +19,7 @@ use windows::Win32::System::Registry::{
     REG_BINARY, REG_EXPAND_SZ, REG_OPTION_NON_VOLATILE, REG_SZ, REG_VALUE_TYPE,
 };
 
-use crate::models::startup::StartupEntry;
+use crate::models::startup::{StartupChange, StartupEntry};
 use crate::sys::known_folders::{known_folder, KnownFolder};
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -192,7 +192,7 @@ pub fn command_path(command: &str) -> Option<String> {
 
 // ---- Registry plumbing ----------------------------------------------------
 
-struct Key(HKEY);
+pub(crate) struct Key(pub(crate) HKEY);
 
 impl Drop for Key {
     fn drop(&mut self) {
@@ -203,7 +203,7 @@ impl Drop for Key {
     }
 }
 
-fn open(root: HKEY, subkey: &str, write: bool) -> Result<Key, windows::core::Error> {
+pub(crate) fn open(root: HKEY, subkey: &str, write: bool) -> Result<Key, windows::core::Error> {
     let mut key = HKEY::default();
     let access = if write { KEY_SET_VALUE } else { KEY_READ } | KEY_WOW64_64KEY;
     // SAFETY: `key` is a valid out pointer; the string outlives the call.
@@ -211,7 +211,7 @@ fn open(root: HKEY, subkey: &str, write: bool) -> Result<Key, windows::core::Err
     Ok(Key(key))
 }
 
-fn utf16_to_string(bytes: &[u8]) -> String {
+pub(crate) fn utf16_to_string(bytes: &[u8]) -> String {
     let wide: Vec<u16> = bytes
         .chunks_exact(2)
         .map(|p| u16::from_le_bytes([p[0], p[1]]))
@@ -222,7 +222,7 @@ fn utf16_to_string(bytes: &[u8]) -> String {
 }
 
 /// Every value of a key: name, type, raw bytes.
-fn enum_values(key: &Key) -> Vec<(String, REG_VALUE_TYPE, Vec<u8>)> {
+pub(crate) fn enum_values(key: &Key) -> Vec<(String, REG_VALUE_TYPE, Vec<u8>)> {
     let mut out = Vec::new();
     let mut name = vec![0u16; 16_384];
     let mut data = vec![0u8; 4096];
@@ -511,9 +511,66 @@ pub fn set_enabled(id: &str, enabled: bool) -> Result<Changed, String> {
     })
 }
 
+/// Whether the switch bytes logged as hex (or `none`) meant "on".
+pub fn hex_was_enabled(hex: &str) -> bool {
+    if hex == "none" {
+        return true;
+    }
+    hex.get(0..2)
+        .and_then(|h| u8::from_str_radix(h, 16).ok())
+        .map_or(true, |b| b & 1 == 0)
+}
+
+/// Parses the change log (tab separated), newest first. Lines without an id
+/// or in an unexpected shape are ignored.
+pub fn parse_changes(text: &str, limit: usize) -> Vec<StartupChange> {
+    let mut out: Vec<StartupChange> = text
+        .lines()
+        .filter_map(|line| {
+            let f: Vec<&str> = line.split('\t').collect();
+            if f.len() < 6 {
+                return None;
+            }
+            let id = f[5].strip_prefix("id=")?;
+            let before = f[4].strip_prefix("before=")?;
+            Some(StartupChange {
+                at_unix: f[0].parse().ok()?,
+                id: id.to_string(),
+                name: f[2].to_string(),
+                source: f[1].to_string(),
+                enabled: f[3] == "on",
+                was_enabled: hex_was_enabled(before),
+            })
+        })
+        .collect();
+    out.reverse();
+    out.truncate(limit);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn change_log_round_trip() {
+        assert!(hex_was_enabled("none"));
+        assert!(hex_was_enabled("020000000000000000000000"));
+        assert!(!hex_was_enabled("030000000000000000000000"));
+        let log = [
+            "5\tCurrent user, Run key\tAlpha\toff\tbefore=none\tid=hkcu_run|Alpha",
+            "bad line",
+            "9\tCurrent user, Run key\tAlpha\ton\tbefore=03000000\tid=hkcu_run|Alpha",
+            "7\tx\ty\toff\tbefore=none",
+        ]
+        .join("\n");
+        let got = parse_changes(&log, 10);
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[0].at_unix, 9);
+        assert!(got[0].enabled && !got[0].was_enabled);
+        assert!(!got[1].enabled && got[1].was_enabled);
+        assert_eq!(parse_changes(&log, 1).len(), 1);
+    }
 
     #[test]
     fn approval_flag_semantics() {

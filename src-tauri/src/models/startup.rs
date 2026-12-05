@@ -18,3 +18,16 @@ pub struct StartupEntry {
     pub all_users: bool,
     pub enabled: bool,
 }
+
+/// One change made from fluxCare, read back from the local log.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct StartupChange {
+    pub at_unix: u64,
+    pub id: String,
+    pub name: String,
+    pub source: String,
+    /// The state the change set.
+    pub enabled: bool,
+    /// The state before the change; putting this back restores the original.
+    pub was_enabled: bool,
+}

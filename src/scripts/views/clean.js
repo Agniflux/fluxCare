@@ -28,10 +28,15 @@ import {
   el,
   emptyState,
   icon,
+  infoCaption,
   pageHeader,
+  riskBadge,
+  sortHeader,
+  stepList,
   toast,
 } from "../components.js";
 import { formatBytes } from "../format.js";
+import { createRegistryPanel } from "./clean-registry.js";
 import { cancelScan, cleanRules, getCleanHistory, listRules, onProgress, scanRules } from "../ipc.js";
 
 // Clean page layout (fluxCare's own): source tabs on top; a "What to check"
@@ -45,14 +50,20 @@ const MODE_TEXT = {
 
 const SOURCES = [
   { id: "files", label: "Files", iconName: "files" },
-  { id: "browsers", label: "Browsers", iconName: "globe", soon: "Phase 4" },
-  { id: "registry", label: "Registry", iconName: "database", soon: "Phase 8.5" },
+  { id: "registry", label: "Registry", iconName: "database" },
 ];
 
 const COLUMNS = [
-  { key: "name", label: "Name", align: "text-left" },
-  { key: "count", label: "Items", align: "text-right" },
-  { key: "size", label: "Size", align: "text-right" },
+  { key: "name", label: "Name", align: "left" },
+  { key: "count", label: "Items", align: "right", width: "w-24" },
+  { key: "size", label: "Size", align: "right", width: "w-28" },
+];
+
+const STEPS = [
+  "Tick what to check on the left. Items that need more care show their risk.",
+  "Choose Analyze. fluxCare lists what it finds and changes nothing.",
+  "Review each item with its path and size. Untick anything you want to keep.",
+  "Choose Clean and confirm. Items go to the Recycle Bin unless you choose otherwise.",
 ];
 
 const ICON_BUTTON =
@@ -68,19 +79,31 @@ function sizeText(row) {
 }
 
 function itemList(items, truncated, total) {
-  const list = el("ul", { class: "m-0 p-0 list-none flex flex-col gap-1 max-h-64 overflow-y-auto" });
+  const list = el("ul", { class: "m-0 p-0 list-none flex flex-col gap-1 max-h-64 overflow-y-auto text-caption" });
   for (const item of items) {
     list.append(
-      el("li", { class: "flex gap-3 text-caption" }, [
-        el("span", { class: "w-20 shrink-0 text-right text-heading", text: formatBytes(item.size_bytes) }),
+      el("li", { class: "flex gap-3" }, [
+        el("span", { class: "w-16 shrink-0 text-right text-heading", text: formatBytes(item.size_bytes) }),
         el("span", { class: "break-all", text: item.path }),
       ]),
     );
   }
   if (truncated) {
-    list.append(el("li", { class: "text-caption text-body-subtle", text: `Showing the largest ${items.length} of ${total.toLocaleString("en-US")}.` }));
+    list.append(el("li", { class: "pl-[76px] text-body-subtle", text: `Showing the largest ${items.length} of ${total.toLocaleString("en-US")}.` }));
   }
   return list;
+}
+
+function noteLine(text) {
+  const symbol = icon("info");
+  symbol.classList.add("size-4", "shrink-0", "mt-px", "text-fg-brand");
+  return el("p", { class: "m-0 flex items-start gap-2 text-caption text-heading" }, [symbol, text]);
+}
+
+/** Replaces a button's leading icon. */
+function swapIcon(button, name) {
+  const old = button.querySelector(".icon");
+  if (old) old.replaceWith(icon(name));
 }
 
 function chevron(open) {
@@ -90,7 +113,7 @@ function chevron(open) {
 }
 
 export async function renderClean() {
-  const root = el("div", { class: "flex flex-col gap-4 max-w-[1200px] min-h-full" }, [
+  const root = el("div", { class: "flex flex-col gap-4 max-w-[1200px] min-h-full [&>header]:mb-2" }, [
     pageHeader("Clean", "Find temporary files and caches, review exactly what is found, then remove only what you approve."),
   ]);
 
@@ -118,6 +141,7 @@ export async function renderClean() {
     openGroups: new Set(), // expanded in the results table (all open after each analysis)
     openRows: new Set(), // rule rows showing their paths
     sort: { ...DEFAULT_SORT },
+    runIds: [], // rules in the current analysis or clean, in order, for "Rule 2 of 4"
   };
 
   // Pieces that persist between renders.
@@ -129,14 +153,16 @@ export async function renderClean() {
   const history = el("div");
 
   const meter = createMeter({ label: "Working", percent: null, text: "" });
+  const meterNote = el("p", { class: "m-0 text-caption text-body-subtle" });
   const stopButton = createButton({ label: "Stop", variant: "secondary", iconName: "circle-stop", onClick: () => cancelScan().catch(() => {}) });
   const analyzeButton = createButton({ label: "Analyze", variant: "secondary", iconName: "search", onClick: () => analyze() });
   const cleanButton = createButton({ label: "Clean", variant: "primary", iconName: "brush-cleaning", onClick: () => clean() });
   const summary = el("p", { class: "m-0 text-heading" });
   const status = el("p", { class: "m-0 text-caption text-body-subtle", role: "status", "aria-live": "polite" });
 
-  const modeBox = el("fieldset", { class: "flex flex-wrap gap-x-6 gap-y-2 m-0 p-0 border-0" }, [
-    el("legend", { class: "mb-1 text-heading", text: "When cleaning" }),
+  // Stacked radios under a divider, as in the "How cleaning works" card.
+  const modeBox = el("fieldset", { class: "flex flex-col gap-2 m-0 mt-1 p-0 pt-3 border-0 border-t border-default [&>label]:min-h-8" }, [
+    el("legend", { class: "float-left p-0 mb-1 text-heading", text: "When cleaning" }),
     ...["recycle", "permanent"].map((value) =>
       createRadio({
         name: "clean-mode",
@@ -151,15 +177,20 @@ export async function renderClean() {
   ]);
 
   // Flowbite sticky bottom bar: the selection total on the left, actions on the right.
+  // Sticky offsets stop at the page padding, so the bar is pulled into it (-bottom-8, -mb-8)
+  // and sits on the window edge with nothing scrolling underneath.
   const actionBar = el(
     "div",
-    { class: "sticky bottom-0 z-10 -mx-8 max-[960px]:-mx-6 mt-auto px-8 max-[960px]:px-6 py-3 bg-page border-t border-default" },
+    { class: "sticky -bottom-8 max-[960px]:-bottom-6 z-10 -mx-8 -mb-8 max-[960px]:-mx-6 max-[960px]:-mb-6 mt-auto px-8 max-[960px]:px-6 py-3 bg-page border-t border-default" },
     el("div", { class: "flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-w-[1200px]" }, [
       el("div", { class: "mr-auto flex flex-col" }, [summary, status]),
       analyzeButton,
       cleanButton,
     ]),
   );
+
+  // Registry tab: checks, how it works and backups. Built once so ticks survive tab switches.
+  const registry = createRegistryPanel();
 
   // ---- Rendering -------------------------------------------------------
 
@@ -198,7 +229,7 @@ export async function renderClean() {
               select(SOURCES[(index + step + SOURCES.length) % SOURCES.length].id);
             },
           },
-          [icon(source.iconName), source.label, source.soon ? createBadge("Soon") : null],
+          [icon(source.iconName), source.label],
         ),
       );
     });
@@ -207,43 +238,16 @@ export async function renderClean() {
   function renderSourcePanel() {
     sourcePanel.setAttribute("aria-labelledby", `clean-source-${state.source}`);
     actionBar.classList.toggle("hidden", state.source !== "files");
-    if (state.source === "browsers") {
-      sourcePanel.replaceChildren(
-        createCard({
-          children: [
-            emptyState({
-              iconName: "globe",
-              title: "Browser data is cleaned in Privacy",
-              message:
-                "Cache, cookies and history are listed per browser, with counts and sizes, in the Privacy module (Phase 4). Nothing is read from your browsers yet.",
-            }),
-            el("a", { class: "self-start inline-flex items-center gap-2 text-fg-brand underline", href: "#/privacy" }, [
-              "Open Privacy",
-              icon("arrow-right"),
-            ]),
-          ],
-        }),
-      );
-      return;
-    }
+    registry.actionBar.classList.toggle("hidden", state.source !== "registry");
     if (state.source === "registry") {
-      sourcePanel.replaceChildren(
-        createCard({
-          children: emptyState({
-            iconName: "database",
-            title: "Registry cleaning is not available yet",
-            message:
-              "It is planned for Phase 8.5. It will list every key before any change, save a backup you can restore, start only when you ask, and never claim to make your PC faster.",
-          }),
-        }),
-      );
+      sourcePanel.replaceChildren(registry.panel);
       return;
     }
     renderTree();
     renderResults();
     sourcePanel.replaceChildren(
-      el("div", { class: "grid grid-cols-[minmax(260px,320px)_1fr] max-[960px]:grid-cols-1 gap-4 items-start" }, [
-        el("section", { class: "flex flex-col bg-tint border border-default rounded-md", "aria-label": "What to check" }, tree),
+      el("div", { class: "grid grid-cols-[280px_minmax(0,1fr)] max-[960px]:grid-cols-1 gap-4 items-start" }, [
+        el("section", { class: "flex flex-col bg-tint border border-default rounded-md overflow-hidden", "aria-label": "What to check" }, tree),
         results,
       ]),
     );
@@ -330,7 +334,7 @@ export async function renderClean() {
               return el("li", { class: "flex flex-col gap-1 pl-10 pr-4 py-2" }, [
                 el("div", { class: "flex flex-wrap items-center gap-2" }, [
                   cb.element,
-                  rule.risk === "low" ? null : createBadge(riskLabel(rule.risk), "info"),
+                  rule.risk === "low" ? null : riskBadge(riskLabel(rule.risk)),
                 ]),
                 el("p", { class: "m-0 pl-6 text-caption text-body-subtle", text: rule.description }),
               ]);
@@ -354,7 +358,7 @@ export async function renderClean() {
       results.replaceChildren(
         createCard({
           title: state.busy === "scan" ? "Analyzing" : "Cleaning",
-          children: [meter.element, el("div", { class: "self-start" }, stopButton)],
+          children: [meter.element, meterNote, el("div", { class: "self-start" }, stopButton)],
         }),
       );
       stopButton.disabled = false;
@@ -364,15 +368,7 @@ export async function renderClean() {
       results.replaceChildren(
         createCard({
           title: "How cleaning works",
-          children: [
-            el("ol", { class: "m-0 pl-5 list-decimal flex flex-col gap-2" }, [
-              el("li", { text: "Tick what to check on the left. Items that need more care are marked with their risk." }),
-              el("li", { text: "Choose Analyze. fluxCare lists what it finds and changes nothing." }),
-              el("li", { text: "Review each item, with its path and size. Untick anything you want to keep." }),
-              el("li", { text: "Choose Clean and confirm. Items go to the Recycle Bin unless you choose otherwise." }),
-            ]),
-            modeBox,
-          ],
+          children: [stepList(STEPS), modeBox],
         }),
         outcome,
         history,
@@ -382,25 +378,18 @@ export async function renderClean() {
     results.replaceChildren(resultsCard(), outcome, history);
   }
 
-  function sortHeader(column) {
-    const active = state.sort.key === column.key;
-    const direction = active ? (state.sort.dir === "asc" ? "ascending" : "descending") : "none";
-    const arrow = icon(active ? (state.sort.dir === "asc" ? "chevron-up" : "chevron-down") : "chevrons-up-down");
-    arrow.classList.add("size-4");
-    return el("th", { scope: "col", class: `px-3 py-2 ${column.align}`, "aria-sort": direction }, [
-      el(
-        "button",
-        {
-          type: "button",
-          class: `inline-flex items-center gap-1 text-body-subtle cursor-pointer hover:text-heading ${column.align === "text-right" ? "flex-row-reverse" : ""}`,
-          onClick: () => {
-            state.sort = nextSort(state.sort, column.key);
-            renderResults();
-          },
-        },
-        [column.label, arrow],
-      ),
-    ]);
+  function headerCell(column) {
+    return sortHeader({
+      label: column.label,
+      align: column.align,
+      active: state.sort.key === column.key,
+      dir: state.sort.dir,
+      extraClass: column.width ?? "",
+      onClick: () => {
+        state.sort = nextSort(state.sort, column.key);
+        renderResults();
+      },
+    });
   }
 
   function resultsCard() {
@@ -410,8 +399,8 @@ export async function renderClean() {
     for (const group of groups) {
       const open = state.openGroups.has(group.category);
       body.append(
-        el("tr", { class: "border-t border-default bg-tint" }, [
-          el("th", { scope: "rowgroup", class: "px-3 py-2 text-left" }, [
+        el("tr", { class: "h-9 border-t border-default bg-tint" }, [
+          el("th", { scope: "rowgroup", class: "px-3 py-1.5 text-left font-normal" }, [
             el(
               "button",
               {
@@ -427,8 +416,8 @@ export async function renderClean() {
               [chevron(open), group.category],
             ),
           ]),
-          el("td", { class: "px-3 py-2 text-right text-heading", text: group.count.toLocaleString("en-US") }),
-          el("td", { class: "px-3 py-2 text-right text-heading", text: formatBytes(group.bytes) }),
+          el("td", { class: "px-3 py-1.5 text-right text-heading whitespace-nowrap", text: group.count.toLocaleString("en-US") }),
+          el("td", { class: "px-3 py-1.5 text-right text-heading whitespace-nowrap", text: formatBytes(group.bytes) }),
         ]),
       );
       if (!open) continue;
@@ -437,7 +426,7 @@ export async function renderClean() {
 
     const table = el("table", { class: "w-full border-collapse text-cell" }, [
       el("caption", { class: "sr-only", text: "Analysis results. Totals count ticked items only." }),
-      el("thead", {}, el("tr", {}, COLUMNS.map(sortHeader))),
+      el("thead", {}, el("tr", { class: "h-9" }, COLUMNS.map(headerCell))),
       body,
     ]);
 
@@ -448,7 +437,7 @@ export async function renderClean() {
           report.cancelled ? createBadge("Incomplete", "info") : null,
           el("span", { class: "ml-auto text-caption text-body-subtle", text: "Nothing has been removed yet." }),
         ]),
-        el("div", { class: "overflow-x-auto -mx-4 px-1" }, table),
+        el("div", { class: "overflow-x-auto bg-page border border-default rounded-md" }, table),
         modeBox,
       ],
     });
@@ -469,13 +458,13 @@ export async function renderClean() {
     });
     const detailsId = `clean-row-${rule.id.replace(/[^A-Za-z0-9]/g, "-")}`;
     const rows = [
-      el("tr", { class: "border-t border-default" }, [
-        el("td", { class: "pl-8 pr-3 py-2" }, [
-          el("div", { class: "flex flex-wrap items-center gap-2" }, [
+      el("tr", { class: "h-9 border-t border-default" }, [
+        el("td", { class: "pl-9 pr-1 py-1" }, [
+          el("div", { class: "flex flex-wrap items-center gap-x-2 gap-y-1" }, [
             cb.element,
-            rule.risk === "low" ? null : createBadge(riskLabel(rule.risk), "info"),
+            rule.risk === "low" ? null : riskBadge(riskLabel(rule.risk)),
             scanned && row.count > 0 ? null : el("span", { class: "text-caption text-body-subtle", text: resultText(result) }),
-            notes.length > 0 ? createBadge(`${notes.length} ${notes.length === 1 ? "note" : "notes"}`, "info") : null,
+            notes.length > 0 ? createBadge(`${notes.length} ${notes.length === 1 ? "note" : "notes"}`, "info", "info") : null,
             expandable
               ? el(
                   "button",
@@ -496,16 +485,16 @@ export async function renderClean() {
               : null,
           ]),
         ]),
-        el("td", { class: "px-3 py-2 text-right align-top", text: scanned ? row.count.toLocaleString("en-US") : "" }),
-        el("td", { class: "px-3 py-2 text-right align-top", text: sizeText(row) }),
+        el("td", { class: "px-3 py-1.5 text-right whitespace-nowrap", text: scanned ? row.count.toLocaleString("en-US") : "" }),
+        el("td", { class: "px-3 py-1.5 text-right whitespace-nowrap", text: sizeText(row) }),
       ]),
     ];
     if (open && expandable) {
       rows.push(
-        el("tr", { id: detailsId, class: "bg-page" }, [
-          el("td", { colspan: "3", class: "pl-14 pr-3 pb-3" }, [
+        el("tr", { id: detailsId }, [
+          el("td", { colspan: "3", class: "pl-[60px] pr-3 pb-3" }, [
             el("div", { class: "flex flex-col gap-2" }, [
-              ...notes.map((note) => el("p", { class: "m-0 text-caption", text: note })),
+              ...notes.map((note) => noteLine(note)),
               hasItems ? itemList(result.items, result.items_truncated, result.item_count) : null,
             ]),
           ]),
@@ -522,6 +511,7 @@ export async function renderClean() {
     const canClean = !busy && !stale && !state.report?.cancelled && cleanableIds(state.report, state.selected).length > 0;
     analyzeButton.disabled = busy || state.selected.size === 0;
     analyzeButton.lastChild.textContent = state.report ? "Analyze again" : "Analyze";
+    swapIcon(analyzeButton, state.report ? "refresh-cw" : "search");
     cleanButton.disabled = !canClean;
 
     if (!state.report) summary.textContent = selectedText(state.rules, state.selected);
@@ -543,11 +533,14 @@ export async function renderClean() {
   }
 
   async function withProgress(task, work) {
-    meter.update(null, "Starting...");
+    meter.update(null, "", "Starting...");
+    meterNote.textContent = task === "scan" ? "Nothing on your PC is changed while analyzing." : "Only what you approved is removed.";
     const stop = await onProgress((p) => {
       if (p.task !== task) return;
       const percent = p.total > 0 ? (p.done / p.total) * 100 : null;
-      meter.update(percent, `${p.label}${p.total > 0 ? ` (${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")})` : ""}`);
+      const counts = p.total > 0 ? ` (${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")})` : "";
+      meter.update(percent, percent == null ? "" : `${Math.round(percent)}%`, `${p.label}${counts}`);
+      meterNote.textContent = progressNote(task, p.label);
       status.textContent = task === "scan" ? `Analyzing: ${p.label}` : `Cleaning: ${p.label}`;
     });
     try {
@@ -557,9 +550,16 @@ export async function renderClean() {
     }
   }
 
+  function progressNote(task, label) {
+    const index = state.runIds.findIndex((id) => state.rules.find((r) => r.id === id)?.name === label);
+    const step = index >= 0 ? `Rule ${index + 1} of ${state.runIds.length}. ` : "";
+    return `${step}${task === "scan" ? "Nothing on your PC is changed while analyzing." : "Only what you approved is removed."}`;
+  }
+
   async function analyze() {
     const ids = state.rules.filter((r) => state.selected.has(r.id)).map((r) => r.id);
     if (ids.length === 0) return;
+    state.runIds = ids;
     outcome.replaceChildren();
     setBusy("scan");
     status.textContent = "Analyzing...";
@@ -584,8 +584,10 @@ export async function renderClean() {
       message: confirmMessage(totals, state.mode),
       confirmLabel: state.mode === "permanent" ? "Delete permanently" : "Move to Recycle Bin",
       destructive: true,
+      confirmIcon: "trash-2",
     });
     if (!ok) return;
+    state.runIds = ids;
     setBusy("clean");
     status.textContent = "Cleaning...";
     try {
@@ -603,38 +605,64 @@ export async function renderClean() {
     loadHistory();
   }
 
+  // A disclosure button with a chevron, then "Reason: path" lines.
   function issueList(title, issues, total) {
     if (!issues.length) return null;
-    return el("details", {}, [
-      el("summary", { class: "cursor-pointer text-caption text-fg-brand", text: `${title} (${countText(total)})` }),
-      el(
-        "ul",
-        { class: "m-0 pt-2 p-0 list-none flex flex-col gap-1 max-h-48 overflow-y-auto" },
-        issues.map((i) => el("li", { class: "text-caption break-all", text: `${i.path}: ${i.reason}` })),
-      ),
-    ]);
+    const list = el(
+      "ul",
+      { class: "hidden m-0 p-0 pl-6 list-none flex-col gap-1 max-h-48 overflow-y-auto text-caption" },
+      [
+        ...issues.map((i) => el("li", { class: "break-all" }, [el("span", { class: "text-heading", text: `${i.reason}:` }), ` ${i.path}`])),
+        total > issues.length ? el("li", { class: "text-body-subtle", text: `and ${(total - issues.length).toLocaleString("en-US")} more, listed in the clean log.` }) : null,
+      ],
+    );
+    const arrowSlot = el("span", { class: "inline-flex" }, chevron(false));
+    const toggle = el(
+      "button",
+      {
+        type: "button",
+        class: "self-start inline-flex items-center gap-2 min-h-8 text-fg-brand cursor-pointer",
+        "aria-expanded": "false",
+        onClick: () => {
+          const open = toggle.getAttribute("aria-expanded") !== "true";
+          toggle.setAttribute("aria-expanded", String(open));
+          list.classList.toggle("hidden", !open);
+          list.classList.toggle("flex", open);
+          arrowSlot.replaceChildren(chevron(open));
+        },
+      },
+      [arrowSlot, `${title} (${countText(total)})`],
+    );
+    return el("div", { class: "flex flex-col gap-2" }, [toggle, list]);
   }
 
   function showOutcome(report) {
-    const perRule = report.rules
-      .filter((r) => r.removed_count + r.skipped_count + r.failed_count + r.already_gone_count > 0)
-      .map((r) =>
-        el("div", { class: "flex flex-col gap-1" }, [
-          el("div", { class: "flex justify-between gap-3 text-heading" }, [
-            el("span", { text: r.name }),
-            el("span", { text: `${countText(r.removed_count)}, ${formatBytes(r.removed_bytes)}` }),
-          ]),
-          issueList("Skipped", r.skipped, r.skipped_count),
-          issueList("Could not be removed", r.failed, r.failed_count),
+    const changed = report.rules.filter((r) => r.removed_count + r.skipped_count + r.failed_count + r.already_gone_count > 0);
+    const perRule = el(
+      "div",
+      { class: "flex flex-col border-t border-default text-cell" },
+      changed.map((r) =>
+        el("div", { class: "flex justify-between gap-3 py-1.5 border-b border-default last:border-b-0" }, [
+          el("span", { class: "text-heading", text: r.name }),
+          el("span", { class: "whitespace-nowrap", text: `${countText(r.removed_count)}, ${formatBytes(r.removed_bytes)}` }),
         ]),
-      );
+      ),
+    );
+    const skipped = changed.flatMap((r) => r.skipped);
+    const failed = changed.flatMap((r) => r.failed);
+    const skippedTotal = changed.reduce((n, r) => n + r.skipped_count, 0);
+    const failedTotal = changed.reduce((n, r) => n + r.failed_count, 0);
     outcome.replaceChildren(
       createCard({
         title: "Result",
         children: [
-          el("p", { class: "m-0 text-heading", text: cleanSummary(report) }),
-          report.mode === "recycle" ? el("p", { class: "m-0 text-caption text-body-subtle", text: "Space is freed when you empty the Recycle Bin." }) : null,
-          ...perRule,
+          el("div", { class: "flex flex-col gap-1" }, [
+            el("p", { class: "m-0 text-heading", text: cleanSummary(report) }),
+            report.mode === "recycle" ? el("p", { class: "m-0 text-caption text-body-subtle", text: "Space is freed when you empty the Recycle Bin." }) : null,
+          ]),
+          changed.length ? perRule : null,
+          issueList("Skipped because they changed", skipped, skippedTotal),
+          issueList("Could not be removed", failed, failedTotal),
           report.log_file ? el("p", { class: "m-0 text-caption text-body-subtle break-all", text: `A list of every item was saved to ${report.log_file}` }) : null,
         ],
       }),
@@ -674,11 +702,9 @@ export async function renderClean() {
   root.append(
     sourceTabs,
     sourcePanel,
-    el("p", { class: "m-0 text-caption text-body-subtle flex items-center gap-2" }, [
-      icon("info"),
-      "fluxCare never removes anything you have not previewed and confirmed.",
-    ]),
+    infoCaption("fluxCare never removes anything you have not previewed and confirmed."),
     actionBar,
+    registry.actionBar,
   );
   render();
   loadHistory();

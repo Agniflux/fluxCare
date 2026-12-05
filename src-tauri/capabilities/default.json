@@ -20,7 +20,8 @@
     "allow-control-service",
     "allow-set-service-start-type",
     "allow-list-startup-entries",
-    "allow-set-startup-enabled"
+    "allow-set-startup-enabled",
+    "allow-list-startup-changes"
   ]
 }
 

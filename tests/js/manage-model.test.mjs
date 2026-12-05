@@ -87,3 +87,35 @@ test("labels are plain words", () => {
   assert.equal(startTypeLabel("automatic_delayed"), "Automatic (delayed)");
   assert.match(startTypeMessage(s("Spooler"), "disabled"), /from Automatic to Disabled/);
 });
+
+import { SERVICE_DEFAULT_DIRECTION, sortServices, stateIcon } from "../../src/scripts/manage-model.js";
+
+const SVC = [
+  { name: "b", display_name: "Print Spooler", state: "running", start_type: "automatic", pid: 3412 },
+  { name: "a", display_name: "fax", state: "stopped", start_type: "manual", pid: 0 },
+  { name: "c", display_name: "Windows Update", state: "start_pending", start_type: "disabled", pid: 900 },
+];
+
+test("services sort by name A to Z, ignoring case", () => {
+  assert.deepEqual(sortServices(SVC, "name", "asc").map((s) => s.name), ["a", "b", "c"]);
+  assert.deepEqual(sortServices(SVC, "name", "desc").map((s) => s.name), ["c", "b", "a"]);
+});
+
+test("services sort by status, start type and PID", () => {
+  assert.deepEqual(sortServices(SVC, "status", "asc").map((s) => s.name), ["b", "c", "a"]);
+  assert.deepEqual(sortServices(SVC, "start", "asc").map((s) => s.name), ["b", "c", "a"]);
+  assert.deepEqual(sortServices(SVC, "pid", SERVICE_DEFAULT_DIRECTION.pid).map((s) => s.name), ["b", "c", "a"]);
+});
+
+test("sorting services does not change the original list", () => {
+  const copy = [...SVC];
+  sortServices(SVC, "pid", "asc");
+  assert.deepEqual(SVC, copy);
+});
+
+test("every service state has an icon", () => {
+  assert.equal(stateIcon("running").icon, "play");
+  assert.equal(stateIcon("stopped").icon, "square");
+  assert.ok(stateIcon("start_pending").icon);
+  assert.ok(stateIcon("anything").icon);
+});

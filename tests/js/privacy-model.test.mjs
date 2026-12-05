@@ -28,3 +28,17 @@ test("confirm text says whether a copy is kept", () => {
   assert.match(privacyConfirmMessage({ count: 3 }, "permanent", []), /cannot be restored/);
   assert.match(privacyConfirmMessage({ count: 1 }, "recycle", ["Chrome"]), /Recycle Bin.*Chrome is open/);
 });
+
+import { closeFirstTitle, topicCaution } from "../../src/scripts/privacy-model.js";
+
+test("the open-browser notice names each browser once", () => {
+  assert.equal(closeFirstTitle([]), "");
+  assert.equal(closeFirstTitle(["Microsoft Edge"]), "Close Microsoft Edge to clean its data.");
+  assert.equal(closeFirstTitle(["Google Chrome", "Microsoft Edge"]), "Close Google Chrome and Microsoft Edge to clean their data.");
+});
+
+test("cookies and history say they start unticked", () => {
+  assert.match(topicCaution("Cookies"), /Unticked by default/);
+  assert.match(topicCaution("Browsing history"), /Unticked by default/);
+  assert.equal(topicCaution("Temporary internet files"), "");
+});
