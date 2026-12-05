@@ -80,4 +80,12 @@ pub struct RuleSummary {
     pub risk: Risk,
     /// Folder templates as written in the rule, e.g. `%TEMP%`.
     pub folders: Vec<String>,
+    /// Program the rule belongs to (browser rules).
+    pub app: Option<String>,
+    /// Kind of data (browser rules), for example "Cookies".
+    pub topic: Option<String>,
+    /// Whether the program's data folder exists on this PC.
+    pub installed: bool,
+    /// Whether the program is running now.
+    pub running: bool,
 }

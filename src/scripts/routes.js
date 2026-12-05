@@ -8,7 +8,7 @@ export const ROUTES = [
   { id: "overview", label: "Overview", icon: "layout-dashboard", available: true },
   { id: "clean", label: "Clean", icon: "brush-cleaning", available: true,
     summary: "Find temporary files and caches, preview exactly what would be removed, and clean only what you approve." },
-  { id: "privacy", label: "Privacy", icon: "eye-off", available: false, phase: 4, release: "0.2.0",
+  { id: "privacy", label: "Privacy", icon: "eye-off", available: true,
     summary: "Review browser cache, cookies and history separately, with a detailed preview for every action." },
   { id: "startup", label: "Startup", icon: "rocket", available: false, phase: 5, release: "0.2.0",
     summary: "See what starts with Windows, turn entries off or on, and restore the original settings." },

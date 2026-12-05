@@ -1,5 +1,6 @@
 import { renderClean } from "./clean.js";
 import { renderOverview } from "./overview.js";
+import { renderPrivacy } from "./privacy.js";
 import { renderProcesses } from "./processes.js";
 import { renderPlaceholder } from "./placeholder.js";
 import { renderServices } from "./services.js";
@@ -9,6 +10,7 @@ import { renderSettings } from "./settings.js";
 export function renderView(route) {
   if (route.id === "overview") return renderOverview();
   if (route.id === "clean") return renderClean();
+  if (route.id === "privacy") return renderPrivacy();
   if (route.id === "processes") return renderProcesses();
   if (route.id === "services") return renderServices();
   if (route.id === "settings") return renderSettings();

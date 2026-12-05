@@ -9,10 +9,12 @@ use crate::error::AppError;
 use crate::models::clean::{CleanMode, CleanReport, HistoryEntry, Progress};
 use crate::models::scan::{RuleSummary, ScanReport};
 use crate::rules::catalog;
-use crate::rules::model::Rule;
+use crate::rules::model::{Rule, PROFILE_SEGMENT};
 use crate::rules::scan::{scan_rules_collect, RuleFindings, ScanContext, MAX_ENTRIES_PER_RULE};
+use crate::rules::vars;
 use crate::rules::vars::system_resolver;
 use crate::safety::policy::Policy;
+use crate::sys::processes;
 
 const MAX_RULE_IDS: usize = 200;
 /// A preview older than this must be redone before anything is removed.
@@ -55,10 +57,36 @@ fn load_catalog() -> Result<Vec<Rule>, AppError> {
     catalog::load().map_err(|e| AppError::Internal(format!("rule catalog is invalid: {e}")))
 }
 
+/// Whether the folder that holds a rule's data exists on this PC.
+fn rule_installed(rule: &Rule, resolve: &dyn Fn(&str) -> Option<std::path::PathBuf>) -> bool {
+    rule.targets.iter().any(|t| {
+        let template = t
+            .path
+            .split_once(PROFILE_SEGMENT)
+            .map_or(t.path.as_str(), |(before, _)| before.trim_end_matches('\\'));
+        vars::expand(template, resolve).is_ok_and(|p| p.is_dir())
+    })
+}
+
+/// `installed` and `running` are only worked out for rules that name a program.
 pub fn summaries(rules: &[Rule]) -> Vec<RuleSummary> {
+    let running: Vec<String> = if rules.iter().any(|r| r.process.is_some()) {
+        processes::enumerate()
+            .map(|list| list.into_iter().map(|e| e.name.to_lowercase()).collect())
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     rules
         .iter()
         .map(|r| RuleSummary {
+            app: r.app.clone(),
+            topic: r.topic.clone(),
+            installed: r.process.is_none() || rule_installed(r, &system_resolver),
+            running: r
+                .process
+                .as_ref()
+                .is_some_and(|p| running.iter().any(|n| n == p)),
             id: r.id.clone(),
             name: r.name.clone(),
             category: r.category.clone(),

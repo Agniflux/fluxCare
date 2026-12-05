@@ -96,7 +96,8 @@ export async function renderClean() {
 
   let rules;
   try {
-    rules = await listRules();
+    // Browser data lives on the Privacy page.
+    rules = (await listRules()).filter((r) => r.category !== "Browsers");
   } catch (error) {
     root.append(createCard({ title: "Clean", children: el("p", { text: error?.message ?? "The cleaning rules could not be loaded." }) }));
     return root;

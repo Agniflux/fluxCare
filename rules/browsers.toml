@@ -1,0 +1,305 @@
+# Browser data rules. Each rule is one kind of data for one browser, across all
+# of its profiles. Passwords, bookmarks, extensions and saved forms are never
+# touched. Written for fluxCare.
+
+[[rule]]
+id = "browsers.chrome.cache"
+name = "Google Chrome: temporary internet files"
+category = "Browsers"
+app = "Google Chrome"
+process = "chrome.exe"
+topic = "Temporary internet files"
+description = "Cached pages and images that Google Chrome saved to load sites faster."
+default = true
+risk = "low"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\{profile}\\Cache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\{profile}\\Code Cache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\{profile}\\GPUCache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\{profile}\\Service Worker\\CacheStorage"
+profiles = "chromium"
+kind = "files"
+
+[[rule]]
+id = "browsers.chrome.cookies"
+name = "Google Chrome: cookies"
+category = "Browsers"
+app = "Google Chrome"
+process = "chrome.exe"
+topic = "Cookies"
+description = "Website data that keeps you signed in and remembers preferences. Removing it signs you out of sites."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\{profile}\\Network"
+profiles = "chromium"
+kind = "files"
+include = ["Cookies", "Cookies-journal"]
+recurse = false
+
+[[rule]]
+id = "browsers.chrome.history"
+name = "Google Chrome: browsing history"
+category = "Browsers"
+app = "Google Chrome"
+process = "chrome.exe"
+topic = "Browsing history"
+description = "Records of visited sites, searches and downloads. Bookmarks are not touched."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\{profile}"
+profiles = "chromium"
+kind = "files"
+include = ["History", "History-journal", "Top Sites", "Top Sites-journal", "Visited Links"]
+recurse = false
+
+[[rule]]
+id = "browsers.edge.cache"
+name = "Microsoft Edge: temporary internet files"
+category = "Browsers"
+app = "Microsoft Edge"
+process = "msedge.exe"
+topic = "Temporary internet files"
+description = "Cached pages and images that Microsoft Edge saved to load sites faster."
+default = true
+risk = "low"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\{profile}\\Cache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\{profile}\\Code Cache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\{profile}\\GPUCache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\{profile}\\Service Worker\\CacheStorage"
+profiles = "chromium"
+kind = "files"
+
+[[rule]]
+id = "browsers.edge.cookies"
+name = "Microsoft Edge: cookies"
+category = "Browsers"
+app = "Microsoft Edge"
+process = "msedge.exe"
+topic = "Cookies"
+description = "Website data that keeps you signed in and remembers preferences. Removing it signs you out of sites."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\{profile}\\Network"
+profiles = "chromium"
+kind = "files"
+include = ["Cookies", "Cookies-journal"]
+recurse = false
+
+[[rule]]
+id = "browsers.edge.history"
+name = "Microsoft Edge: browsing history"
+category = "Browsers"
+app = "Microsoft Edge"
+process = "msedge.exe"
+topic = "Browsing history"
+description = "Records of visited sites, searches and downloads. Bookmarks are not touched."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\{profile}"
+profiles = "chromium"
+kind = "files"
+include = ["History", "History-journal", "Top Sites", "Top Sites-journal", "Visited Links"]
+recurse = false
+
+[[rule]]
+id = "browsers.brave.cache"
+name = "Brave: temporary internet files"
+category = "Browsers"
+app = "Brave"
+process = "brave.exe"
+topic = "Temporary internet files"
+description = "Cached pages and images that Brave saved to load sites faster."
+default = true
+risk = "low"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\{profile}\\Cache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\{profile}\\Code Cache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\{profile}\\GPUCache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\{profile}\\Service Worker\\CacheStorage"
+profiles = "chromium"
+kind = "files"
+
+[[rule]]
+id = "browsers.brave.cookies"
+name = "Brave: cookies"
+category = "Browsers"
+app = "Brave"
+process = "brave.exe"
+topic = "Cookies"
+description = "Website data that keeps you signed in and remembers preferences. Removing it signs you out of sites."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\{profile}\\Network"
+profiles = "chromium"
+kind = "files"
+include = ["Cookies", "Cookies-journal"]
+recurse = false
+
+[[rule]]
+id = "browsers.brave.history"
+name = "Brave: browsing history"
+category = "Browsers"
+app = "Brave"
+process = "brave.exe"
+topic = "Browsing history"
+description = "Records of visited sites, searches and downloads. Bookmarks are not touched."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\{profile}"
+profiles = "chromium"
+kind = "files"
+include = ["History", "History-journal", "Top Sites", "Top Sites-journal", "Visited Links"]
+recurse = false
+
+[[rule]]
+id = "browsers.vivaldi.cache"
+name = "Vivaldi: temporary internet files"
+category = "Browsers"
+app = "Vivaldi"
+process = "vivaldi.exe"
+topic = "Temporary internet files"
+description = "Cached pages and images that Vivaldi saved to load sites faster."
+default = true
+risk = "low"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Vivaldi\\User Data\\{profile}\\Cache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Vivaldi\\User Data\\{profile}\\Code Cache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Vivaldi\\User Data\\{profile}\\GPUCache"
+profiles = "chromium"
+kind = "files"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Vivaldi\\User Data\\{profile}\\Service Worker\\CacheStorage"
+profiles = "chromium"
+kind = "files"
+
+[[rule]]
+id = "browsers.vivaldi.cookies"
+name = "Vivaldi: cookies"
+category = "Browsers"
+app = "Vivaldi"
+process = "vivaldi.exe"
+topic = "Cookies"
+description = "Website data that keeps you signed in and remembers preferences. Removing it signs you out of sites."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Vivaldi\\User Data\\{profile}\\Network"
+profiles = "chromium"
+kind = "files"
+include = ["Cookies", "Cookies-journal"]
+recurse = false
+
+[[rule]]
+id = "browsers.vivaldi.history"
+name = "Vivaldi: browsing history"
+category = "Browsers"
+app = "Vivaldi"
+process = "vivaldi.exe"
+topic = "Browsing history"
+description = "Records of visited sites, searches and downloads. Bookmarks are not touched."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Vivaldi\\User Data\\{profile}"
+profiles = "chromium"
+kind = "files"
+include = ["History", "History-journal", "Top Sites", "Top Sites-journal", "Visited Links"]
+recurse = false
+
+[[rule]]
+id = "browsers.firefox.cache"
+name = "Mozilla Firefox: temporary internet files"
+category = "Browsers"
+app = "Mozilla Firefox"
+process = "firefox.exe"
+topic = "Temporary internet files"
+description = "Cached pages and images that Firefox saved to load sites faster."
+default = true
+risk = "low"
+
+[[rule.target]]
+path = "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\{profile}\\cache2"
+profiles = "firefox"
+kind = "files"
+
+[[rule]]
+id = "browsers.firefox.cookies"
+name = "Mozilla Firefox: cookies"
+category = "Browsers"
+app = "Mozilla Firefox"
+process = "firefox.exe"
+topic = "Cookies"
+description = "Website data that keeps you signed in and remembers preferences. Removing it signs you out of sites."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%APPDATA%\\Mozilla\\Firefox\\Profiles\\{profile}"
+profiles = "firefox"
+kind = "files"
+include = ["cookies.sqlite", "cookies.sqlite-wal", "cookies.sqlite-shm"]
+recurse = false

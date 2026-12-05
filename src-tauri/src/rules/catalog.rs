@@ -11,6 +11,10 @@ const FILES: &[(&str, &str)] = &[
         "applications.toml",
         include_str!("../../../rules/applications.toml"),
     ),
+    (
+        "browsers.toml",
+        include_str!("../../../rules/browsers.toml"),
+    ),
 ];
 
 pub fn parse_files(files: &[(&str, &str)]) -> Result<Vec<Rule>, String> {

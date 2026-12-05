@@ -18,7 +18,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::models::scan::{Finding, Issue, RuleResult, RuleStatus, ScanReport};
 use crate::rules::glob::matches_any;
-use crate::rules::model::{Kind, Rule, Target};
+use crate::rules::model::{is_profile_name, Kind, Rule, Target, PROFILE_SEGMENT};
 use crate::rules::vars;
 use crate::safety::paths::{is_reparse_point, normalize};
 use crate::safety::policy::{check_in_scope, Policy, SafetyError};
@@ -383,11 +383,67 @@ fn scan_empty(
     eligible
 }
 
-fn scan_target(ctx: &ScanContext, template: &str, target: &Target, acc: &mut Acc) {
-    let expanded = match vars::expand(template, ctx.resolve) {
-        Ok(p) => p,
-        Err(e) => return acc.skip_target(template, e.to_string()),
+/// Expands a template to the folders it stands for. Without `{profile}` that is
+/// one folder; with it, every real (non-link) profile folder that exists.
+fn expand_template(
+    ctx: &ScanContext,
+    template: &str,
+    target: &Target,
+) -> Result<Vec<PathBuf>, String> {
+    let Some(kind) = target.profiles else {
+        return vars::expand(template, ctx.resolve)
+            .map(|p| vec![p])
+            .map_err(|e| e.to_string());
     };
+    let (before, after) = template
+        .split_once(PROFILE_SEGMENT)
+        .ok_or_else(|| "missing {profile}".to_string())?;
+    let parent_template = before.trim_end_matches('\\');
+    let after = after.trim_start_matches('\\');
+    let parent = vars::expand(parent_template, ctx.resolve).map_err(|e| e.to_string())?;
+    let entries = match fs::read_dir(&parent) {
+        Ok(e) => e,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e.to_string()),
+    };
+    let mut found = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !is_profile_name(kind, &name) {
+            continue;
+        }
+        let Ok(meta) = fs::symlink_metadata(entry.path()) else {
+            continue;
+        };
+        if !meta.is_dir() || is_reparse_point(&meta) {
+            continue;
+        }
+        found.push(if after.is_empty() {
+            entry.path()
+        } else {
+            entry.path().join(after)
+        });
+    }
+    found.sort();
+    Ok(found)
+}
+
+fn scan_target(ctx: &ScanContext, template: &str, target: &Target, acc: &mut Acc) {
+    match expand_template(ctx, template, target) {
+        Ok(paths) => {
+            for path in paths {
+                scan_folder(ctx, template, target, &path, acc);
+                if acc.cancelled || acc.limit_reached {
+                    break;
+                }
+            }
+        }
+        Err(e) => acc.skip_target(template, e),
+    }
+}
+
+fn scan_folder(ctx: &ScanContext, template: &str, target: &Target, expanded: &Path, acc: &mut Acc) {
+    let expanded = expanded.to_path_buf();
     if let Err(e) = ctx.policy.check_root(&expanded) {
         return acc.skip_target(template, e.to_string());
     }
@@ -591,6 +647,9 @@ mod tests {
             name: "Test".into(),
             category: "Windows".into(),
             description: "Test".into(),
+            app: None,
+            process: None,
+            topic: None,
             default_on: false,
             risk: Risk::Low,
             targets: vec![Target {
@@ -600,8 +659,43 @@ mod tests {
                 recurse,
                 kind,
                 older_than_days: days,
+                profiles: None,
             }],
         }
+    }
+
+    #[test]
+    fn profile_folders_are_expanded_and_others_ignored() {
+        use crate::rules::model::Profiles;
+        let fx = Fixture::new();
+        // %TEMP% = <tmp>/cache ; profiles live in <tmp>/cache/User Data/*
+        fx.write("User Data/Default/Cache/a.bin", 10);
+        fx.write("User Data/Profile 2/Cache/b.bin", 20);
+        fx.write("User Data/Profile X/Cache/c.bin", 40);
+        fx.write("User Data/System Profile/Cache/d.bin", 80);
+        let root = fx.root();
+        let resolve = move |_: &str| Some(root.clone());
+        let ctx = fx.ctx(&resolve);
+        let mut r = rule(Kind::Files, &["*"], &[], true, None);
+        r.targets[0].path = "%TEMP%\\User Data\\{profile}\\Cache".into();
+        r.targets[0].profiles = Some(Profiles::Chromium);
+        let result = scan_rule(&r, &ctx);
+        assert_eq!(result.status, RuleStatus::Scanned);
+        assert_eq!(names(&result), ["a.bin", "b.bin"]);
+        assert_eq!(result.total_bytes, 30);
+    }
+
+    #[test]
+    fn missing_profile_parent_means_not_present() {
+        use crate::rules::model::Profiles;
+        let fx = Fixture::new();
+        let root = fx.root();
+        let resolve = move |_: &str| Some(root.clone());
+        let ctx = fx.ctx(&resolve);
+        let mut r = rule(Kind::Files, &["*"], &[], true, None);
+        r.targets[0].path = "%TEMP%\\Nope\\{profile}\\Cache".into();
+        r.targets[0].profiles = Some(Profiles::Firefox);
+        assert_eq!(scan_rule(&r, &ctx).status, RuleStatus::NotPresent);
     }
 
     fn names(result: &RuleResult) -> Vec<String> {

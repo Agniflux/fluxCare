@@ -7,7 +7,32 @@ use serde::{Deserialize, Serialize};
 
 use crate::rules::vars::{split_template, KNOWN_VARS};
 
-pub const CATEGORIES: &[&str] = &["Windows", "System", "Applications"];
+pub const CATEGORIES: &[&str] = &["Windows", "System", "Applications", "Browsers"];
+
+/// Which kind of browser profile folders a `{profile}` segment stands for.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Profiles {
+    /// `Default` and `Profile N` folders.
+    Chromium,
+    /// Every folder (Firefox profile names are random).
+    Firefox,
+}
+
+pub const PROFILE_SEGMENT: &str = "{profile}";
+
+/// Whether a folder name is a profile of the given kind.
+pub fn is_profile_name(kind: Profiles, name: &str) -> bool {
+    match kind {
+        Profiles::Firefox => true,
+        Profiles::Chromium => {
+            name == "Default"
+                || name
+                    .strip_prefix("Profile ")
+                    .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -50,6 +75,9 @@ pub struct Target {
     pub kind: Kind,
     #[serde(default)]
     pub older_than_days: Option<u32>,
+    /// Set when the path has a `{profile}` segment.
+    #[serde(default)]
+    pub profiles: Option<Profiles>,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
@@ -59,6 +87,15 @@ pub struct Rule {
     pub name: String,
     pub category: String,
     pub description: String,
+    /// The program the rule belongs to, for example "Google Chrome".
+    #[serde(default)]
+    pub app: Option<String>,
+    /// Executable name (lower case) that should be closed first.
+    #[serde(default)]
+    pub process: Option<String>,
+    /// What kind of data this is (Browsers only), for example "Cookies".
+    #[serde(default)]
+    pub topic: Option<String>,
     #[serde(default, rename = "default")]
     pub default_on: bool,
     pub risk: Risk,
@@ -127,6 +164,24 @@ pub fn validate_rule(rule: &Rule) -> Result<(), RuleError> {
         }
         if target.path.contains("..") {
             return Err(err(rule, "path must not contain '..'"));
+        }
+        let segments = target
+            .path
+            .split('\\')
+            .filter(|s| s.contains('{') || s.contains('}'))
+            .collect::<Vec<_>>();
+        match (target.profiles, segments.as_slice()) {
+            (None, []) => {}
+            (Some(_), [one]) if *one == PROFILE_SEGMENT => {}
+            _ => {
+                return Err(err(
+                    rule,
+                    "{profile} must appear once as a whole folder name, with profiles set",
+                ))
+            }
+        }
+        if rule.category == "Browsers" && (rule.app.is_none() || rule.topic.is_none()) {
+            return Err(err(rule, "browser rules need app and topic"));
         }
         if target.include.is_empty() {
             return Err(err(rule, "include must not be empty"));
@@ -210,6 +265,33 @@ exclude = ["keep*"]
         assert!(validate_all(&with("%TEMP%", "a/b")).is_err());
         assert!(validate_all(&with("%TEMP%", "")).is_err());
         assert!(validate_all(&with("%TEMP%", "*.tmp")).is_ok());
+    }
+
+    #[test]
+    fn profile_placeholder_rules() {
+        // placeholder without `profiles`, or `profiles` without placeholder
+        assert!(validate_all(&with("%TEMP%\\{profile}\\x", "*")).is_err());
+        let mut rules = parse(GOOD);
+        rules[0].targets[0].profiles = Some(Profiles::Chromium);
+        assert!(validate_all(&rules).is_err());
+        // partial segment and twice are refused
+        for path in ["%TEMP%\\a{profile}", "%TEMP%\\{profile}\\{profile}"] {
+            let mut rules = with(path, "*");
+            rules[0].targets[0].profiles = Some(Profiles::Chromium);
+            assert!(validate_all(&rules).is_err(), "{path}");
+        }
+        let mut rules = with("%TEMP%\\{profile}\\Cache", "*");
+        rules[0].targets[0].profiles = Some(Profiles::Chromium);
+        assert!(validate_all(&rules).is_ok());
+    }
+
+    #[test]
+    fn profile_names() {
+        assert!(is_profile_name(Profiles::Chromium, "Default"));
+        assert!(is_profile_name(Profiles::Chromium, "Profile 12"));
+        assert!(!is_profile_name(Profiles::Chromium, "Profile X"));
+        assert!(!is_profile_name(Profiles::Chromium, "System Profile"));
+        assert!(is_profile_name(Profiles::Firefox, "abc.default-release"));
     }
 
     #[test]

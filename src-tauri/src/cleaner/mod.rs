@@ -317,6 +317,9 @@ mod tests {
                 name: "Test".into(),
                 category: "Windows".into(),
                 description: "Test".into(),
+                app: None,
+                process: None,
+                topic: None,
                 default_on: false,
                 risk: Risk::Low,
                 targets: vec![Target {
@@ -326,6 +329,7 @@ mod tests {
                     recurse: true,
                     kind,
                     older_than_days: None,
+                    profiles: None,
                 }],
             };
             scan_rule_collect(&rule, &ctx).1
