@@ -39,7 +39,7 @@ Revised after the feature review (`docs/feature-matrix.md`). Each phase still ne
 | 3.5 | 0.2.0 | Processes and Services: list, end task, start/stop/restart, start type (done). Priority, affinity, groups, disk and network per process, and administrator elevation still to do. PC Manager-style items need the owner's approval |
 | 4 | 0.2.0 | Privacy: browsers |
 | 5 | 0.2.0 | Startup: startup apps, scheduled tasks, context menu, services, with backup and restore |
-| 6 | 0.3.0 | Uninstall |
+| 6 | 0.3.0 | Uninstall: list, run the program's own uninstaller, leftover review (done) |
 | 7 | 0.3.0 | Storage (large files, folder sizes, duplicate finder), Monitor |
 | 8 | 1.0.0 | Repair: SFC, DISM, Windows Update status, free-space wipe, TRIM |
 | 8.5 | 1.0.0 | Registry with backups; saved-credential and event-log tools (typed confirmation) |

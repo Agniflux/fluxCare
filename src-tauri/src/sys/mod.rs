@@ -1,6 +1,7 @@
 //! Thin wrappers around Windows APIs (windows-rs). Everything is read-only
 //! except `recycle`, which only the cleaner calls after its safety checks.
 
+pub mod apps;
 pub mod cpu;
 pub mod disks;
 pub mod known_folders;

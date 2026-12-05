@@ -59,12 +59,36 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Some("--list-rules") => Some(list_rules()),
         Some("--scan") => Some(scan(&args[1..])),
         Some("--list-startup") => Some(list_startup()),
+        Some("--list-apps") => Some(list_apps()),
         Some("--help") | Some("-h") => {
             print("fluxCare\n  --list-rules\n  --scan [--rule <id>]... [--items <n>]\n");
             Some(0)
         }
         _ => None,
     }
+}
+
+fn list_apps() -> i32 {
+    let mut out = String::new();
+    for a in crate::sys::apps::list() {
+        let _ = writeln!(
+            out,
+            "{:<44} {:<14} {:<10} {:>10}  {}{}",
+            a.name,
+            a.version.as_deref().unwrap_or("-"),
+            a.install_date.as_deref().unwrap_or("-"),
+            a.size_bytes
+                .map_or("-".to_string(), |b| format!("{} MB", b / 1_048_576)),
+            if a.can_uninstall {
+                ""
+            } else {
+                "[no uninstall] "
+            },
+            a.publisher.as_deref().unwrap_or("-")
+        );
+    }
+    print(&out);
+    0
 }
 
 fn list_startup() -> i32 {

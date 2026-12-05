@@ -21,6 +21,10 @@ const COMMANDS: &[&str] = &[
     "list_startup_entries",
     "set_startup_enabled",
     "list_startup_changes",
+    "list_installed_apps",
+    "uninstall_app",
+    "find_leftovers",
+    "remove_leftovers",
 ];
 
 fn main() {

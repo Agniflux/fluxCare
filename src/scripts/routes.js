@@ -12,7 +12,7 @@ export const ROUTES = [
     summary: "Review browser cache, cookies and history separately, with a detailed preview for every action." },
   { id: "startup", label: "Startup", icon: "rocket", available: true,
     summary: "See what starts with Windows, turn entries off or on, and restore the original settings." },
-  { id: "uninstall", label: "Uninstall", icon: "package-x", available: false, phase: 6, release: "0.3.0",
+  { id: "uninstall", label: "Uninstall", icon: "package-x", available: true,
     summary: "List installed apps, run their own uninstallers, and review possible leftovers before removing anything." },
   { id: "storage", label: "Storage", icon: "hard-drive", available: false, phase: 7, release: "0.3.0",
     summary: "See where disk space goes: large files and folder sizes." },

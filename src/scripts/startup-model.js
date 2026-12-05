@@ -4,7 +4,6 @@ export const TABS = [
   { id: "apps", label: "Startup apps" },
   { id: "tasks", label: "Scheduled tasks", soon: true },
   { id: "context", label: "Context menu", soon: true },
-  { id: "services", label: "Services", link: "services" },
 ];
 
 export function filterStartup(list, query, filter = "all") {

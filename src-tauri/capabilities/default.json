@@ -21,7 +21,11 @@
     "allow-set-service-start-type",
     "allow-list-startup-entries",
     "allow-set-startup-enabled",
-    "allow-list-startup-changes"
+    "allow-list-startup-changes",
+    "allow-list-installed-apps",
+    "allow-uninstall-app",
+    "allow-find-leftovers",
+    "allow-remove-leftovers"
   ]
 }
 

@@ -235,10 +235,6 @@ export async function renderStartup() {
       ...TABS.map((tab, index) => {
         const active = tab.id === state.tab;
         const choose = () => {
-          if (tab.link) {
-            window.location.hash = `#/${tab.link}`;
-            return;
-          }
           state.tab = tab.id;
           renderTabs();
           renderPanel();
@@ -261,7 +257,6 @@ export async function renderStartup() {
               if (step === 0) return;
               event.preventDefault();
               const next = TABS[(index + step + TABS.length) % TABS.length];
-              if (next.link) return;
               state.tab = next.id;
               renderTabs();
               renderPanel();

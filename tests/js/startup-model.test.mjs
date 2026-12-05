@@ -28,9 +28,9 @@ test("wording says nothing is removed", () => {
 
 import { TABS, changeText, menuItems, restorable } from "../../src/scripts/startup-model.js";
 
-test("tabs match the brief and only Services links away", () => {
-  assert.deepEqual(TABS.map((t) => t.label), ["Startup apps", "Scheduled tasks", "Context menu", "Services"]);
-  assert.equal(TABS.find((t) => t.link).id, "services");
+test("tabs are startup apps, scheduled tasks and context menu (Services has its own page)", () => {
+  assert.deepEqual(TABS.map((t) => t.label), ["Startup apps", "Scheduled tasks", "Context menu"]);
+  assert.ok(TABS.every((t) => !t.link));
 });
 
 test("menu items follow the entry state and busy flag", () => {

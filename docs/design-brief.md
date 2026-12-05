@@ -127,7 +127,7 @@ To build, with the phase that needs each:
 | Component | Used by | Phase |
 | --- | --- | --- |
 | Tri-state checkbox tree (group, items, "select all", "N selected") | Clean, Privacy | 3 |
-| Tab bar (Files / Registry on Clean; browser data lives only in Privacy; startup apps / tasks / context menu / services) | Clean, Startup | 3, 5 |
+| Tab bar (Files / Registry on Clean; browser data lives only in Privacy; startup apps / tasks / context menu) | Clean, Startup | 3, 5 |
 | Results table with expandable category rows, size column, file paths | Clean, Storage | 3 |
 | Action bar (selection summary left, secondary and primary buttons right) | all scan pages | 3 |
 | Progress bar with live item label and cancel | scans | 2.5/3 |

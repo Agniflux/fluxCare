@@ -97,7 +97,6 @@ export function setServiceStartType(name, startType) {
   return call("set_service_start_type", { name, startType });
 }
 
-/** Listens for scan and clean progress. Resolves to a function that stops listening. */
 export function listStartupEntries() {
   return call("list_startup_entries");
 }
@@ -110,6 +109,23 @@ export function listStartupChanges(limit = 20) {
   return call("list_startup_changes", { limit });
 }
 
+export function listInstalledApps() {
+  return call("list_installed_apps");
+}
+
+export function uninstallApp(id) {
+  return call("uninstall_app", { id });
+}
+
+export function findLeftovers(name, installLocation) {
+  return call("find_leftovers", { name, installLocation: installLocation ?? null });
+}
+
+export function removeLeftovers(name, installLocation, paths) {
+  return call("remove_leftovers", { name, installLocation: installLocation ?? null, paths });
+}
+
+/** Listens for scan and clean progress. Resolves to a function that stops listening. */
 export async function onProgress(handler, globalObject = globalThis) {
   const listen = globalObject.__TAURI__?.event?.listen;
   if (!listen) return () => {};
