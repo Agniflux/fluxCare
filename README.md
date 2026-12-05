@@ -1,8 +1,15 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="src/assets/brand/fluxcare-horizontal-white.svg">
+    <img src="src/assets/brand/fluxcare-horizontal.svg" alt="fluxCare" width="320">
+  </picture>
+</p>
+
 # fluxCare
 
 **Your PC. In Good Health.**
 
-fluxCare is a free, open-source Windows maintenance app built with Rust, Tauri 2 and plain HTML, CSS and JavaScript. It is in early development: **version 0.1.0 so far has the app shell and a read-only Overview** (Windows version, device, CPU, memory and drive readings). It does not scan, clean or change anything on your PC yet.
+fluxCare is a free, open-source Windows maintenance app built with Rust, Tauri 2 and plain HTML, CSS and JavaScript. It is in early development. So far it has an Overview of this PC, Clean (temporary files and caches), Privacy (browser cache, cookies and history), Startup (programs that start with Windows), and Processes and Services. Everything is previewed first and nothing is removed without your confirmation.
 
 ## Principles
 - Open source, free, no advertisements, no bundled software.
