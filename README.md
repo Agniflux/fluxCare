@@ -11,7 +11,7 @@ fluxCare is a free, open-source Windows maintenance app built with Rust, Tauri 2
 - Transparent cleaning rules and local operation logs.
 
 ## Planned modules
-Overview, CareClean, CarePrivacy, CareRegistry, CareStartup, CareUninstall, CareStorage, CareMonitor, CareRepair, CareUpdate. See the roadmap in `docs/architecture.md`, the feature list in `docs/feature-matrix.md` and the design brief in `docs/design-brief.md`.
+Overview, Clean, Privacy, Registry, Startup, Uninstall, Storage, Monitor, Repair, Update. See the roadmap in `docs/architecture.md`, the feature list in `docs/feature-matrix.md` and the design brief in `docs/design-brief.md`.
 
 ## Requirements (to build)
 - Windows 10/11 x64 with WebView2

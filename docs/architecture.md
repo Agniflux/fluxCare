@@ -37,16 +37,16 @@ Revised after the feature review (`docs/feature-matrix.md`). Each phase still ne
 | 4 | 0.2.0 | Privacy: browser cache, cookies and history per installed browser and profile (done; rules use a `{profile}` folder segment). |
 | 5 | 0.2.0 | Startup apps: list and turn on/off (done). Scheduled tasks and context-menu entries still to do. |
 | 3.5 | 0.2.0 | Processes and Services: list, end task, start/stop/restart, start type (done). Priority, affinity, groups, disk and network per process, and administrator elevation still to do. PC Manager-style items need the owner's approval |
-| 4 | 0.2.0 | CarePrivacy: browsers |
-| 5 | 0.2.0 | CareStartup: startup apps, scheduled tasks, context menu, services, with backup and restore |
-| 6 | 0.3.0 | CareUninstall |
-| 7 | 0.3.0 | CareStorage (large files, folder sizes, duplicate finder), CareMonitor |
-| 8 | 1.0.0 | CareRepair: SFC, DISM, Windows Update status, free-space wipe, TRIM |
-| 8.5 | 1.0.0 | CareRegistry with backups; saved-credential and event-log tools (typed confirmation) |
+| 4 | 0.2.0 | Privacy: browsers |
+| 5 | 0.2.0 | Startup: startup apps, scheduled tasks, context menu, services, with backup and restore |
+| 6 | 0.3.0 | Uninstall |
+| 7 | 0.3.0 | Storage (large files, folder sizes, duplicate finder), Monitor |
+| 8 | 1.0.0 | Repair: SFC, DISM, Windows Update status, free-space wipe, TRIM |
+| 8.5 | 1.0.0 | Registry with backups; saved-credential and event-log tools (typed confirmation) |
 | 9 | 1.0.0 | Release engineering, security audit |
-| 10 | after 1.0 | CareUpdate (winget), CareDrivers (driver updater), update channel, opt-in scheduling. Skipped by the owner: cloud drive cleaner, background-app optimizer. No Pro tier. |
+| 10 | after 1.0 | Update (winget), Drivers (driver updater), update channel, opt-in scheduling. Skipped by the owner: cloud drive cleaner, background-app optimizer. No Pro tier. |
 
-Planned navigation groups from Phase 3: Clean (CareClean, CarePrivacy, CareRegistry), Manage (CareStartup, CareUninstall, CareStorage), Maintain (CareMonitor, CareRepair, CareUpdate), then Settings. See `docs/design-brief.md`.
+Planned navigation groups from Phase 3: Clean up (Clean, Privacy, Registry), Manage (Startup, Uninstall, Storage), Maintain (Monitor, Repair, Update), then Settings. See `docs/design-brief.md`.
 
 ## Adding a command
 1. Write `#[tauri::command]` fn in `commands/` returning `Result<T, AppError>`.

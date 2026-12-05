@@ -13,23 +13,23 @@ Where each planned feature comes from, where it lives in fluxCare, and how risky
 | # | Feature | Source | Module | Phase | Status | Notes and safeguards |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Combined health scan ("nothing is cleaned without asking") | Shot | Overview | 2, 3 | planned | Summary of clutter found; no auto-apply. |
-| 2 | Junk categories tree: Windows, Applications, System, Multimedia, Utilities, Windows Store, AI Tools, Advanced, Internet | Shot | CareClean | 2.5, 3 | planned | Tri-state tree; categories come from rules files; "AI Tools" and "Advanced" off by default. |
-| 3 | Select all, "N selected", refresh, configure, scan, clean | Shot | CareClean | 3 | planned | Configure = rule options (which folders, age limits). |
-| 4 | Explainer pane before first scan | Shot | CareClean | 3 | planned | Own copy. |
-| 5 | Detect installed browsers; per-browser expandable items | Shot | CarePrivacy | 4 | partly done | Chrome, Edge, Brave, Vivaldi (all profiles) and Firefox found automatically; only installed ones shown; warns if a browser is open and never closes it. Cache, cookies and history done. Opera, Thunderbird, Firefox history, sessions and download paths still to do. Passwords, bookmarks and extensions are never touched. |
-| 6 | Registry issue classes: Application Paths, Browser Helper, Firewall Rules, Fonts, Help Files, Installers, Interface, Invalid File Extensions, Missing Shared DLLs, MUI Cache, more not yet seen | Shot | CareRegistry | 8.5 | planned | Owner-approved. Preview each key, `.reg` backup first, keep and list last 5+ backups, restore button, never automatic, no speed claims. Default off. |
-| 7 | Installed apps list: search, sort by name, install date, usage, size; multi-select; row menu | Shot | CareUninstall | 6 | planned | Launch the app's registered uninstaller. Usage shown only if real data exists, else "Unknown". |
-| 8 | Uninstall permanently | Shot | CareUninstall | 6 | planned | Native uninstaller, then leftover review with approval. |
-| 9 | Uninstall temporarily | Shot | CareUninstall | later | needs decision | Needs archive and restore of an app. Risky. Not planned until you decide. |
-| 10 | Duplicate finder: all drives or chosen folders; duplicate and hidden files | Shot | CareStorage | 7 | planned | Size, then partial hash, then full hash. Read-only scan; review; keep-one rule; Recycle Bin only; protected paths. |
-| 11 | Cloud drive cleaner | Shot (menu only) | CareStorage | n/a | declined (owner, 2026-12-06) | Skipped by the owner. |
-| 12 | Active, sleeping and excluded apps with impact High, Medium, Low; sleep, activate, activate all | Shot | CareMonitor | later | declined (owner, 2026-12-06) | Skipped by the owner. No sleep, activate or app blocking. |
-| 13 | Startup apps: name, publisher, path, on/off | Shot | CareStartup | 5 | done | Run keys (user, all users, 32-bit) and Startup folders; on/off uses Windows' own StartupApproved switch, so nothing is deleted and switching back restores it; each change logged with the previous value. All-users entries need administrator rights. |
-| 14 | Scheduled tasks list with enable/disable | Shot | CareStartup | 5 | planned | Warn on system-critical tasks. Needs admin for some. |
-| 15 | Context menu entries by type (Directory, Desktop background, File) with enable/disable | Shot | CareStartup | 5 | planned | Reversible toggles with backup. |
-| 16 | Windows services list: name, publisher, startup type toggle | Shot | CareStartup | 5 | planned | Admin required; warn and block known critical services. |
-| 17 | Software updater: outdated, up to date, skipped; current vs new version; importance; update one or all | Shot | CareUpdate | 10 | planned (owner, 2026-12-06) | Needs network. User-started, via `winget`; every update is listed first and confirmed. All features free, no Pro. |
-| 18 | Driver updater: outdated, up to date, skipped; categories; restore previous version; filter | Shot | CareDrivers | 10 | planned (owner, 2026-12-06) | Read-only list first (name, version, date). Updates only through Windows Update or the maker's signed package; restore point before any change; restore previous version. All free, no Pro. |
+| 2 | Junk categories tree: Windows, Applications, System, Multimedia, Utilities, Windows Store, AI Tools, Advanced, Internet | Shot | Clean | 2.5, 3 | planned | Tri-state tree; categories come from rules files; "AI Tools" and "Advanced" off by default. |
+| 3 | Select all, "N selected", refresh, configure, scan, clean | Shot | Clean | 3 | planned | Configure = rule options (which folders, age limits). |
+| 4 | Explainer pane before first scan | Shot | Clean | 3 | planned | Own copy. |
+| 5 | Detect installed browsers; per-browser expandable items | Shot | Privacy | 4 | partly done | Chrome, Edge, Brave, Vivaldi (all profiles) and Firefox found automatically; only installed ones shown; warns if a browser is open and never closes it. Cache, cookies and history done. Opera, Thunderbird, Firefox history, sessions and download paths still to do. Passwords, bookmarks and extensions are never touched. |
+| 6 | Registry issue classes: Application Paths, Browser Helper, Firewall Rules, Fonts, Help Files, Installers, Interface, Invalid File Extensions, Missing Shared DLLs, MUI Cache, more not yet seen | Shot | Registry | 8.5 | planned | Owner-approved. Preview each key, `.reg` backup first, keep and list last 5+ backups, restore button, never automatic, no speed claims. Default off. |
+| 7 | Installed apps list: search, sort by name, install date, usage, size; multi-select; row menu | Shot | Uninstall | 6 | planned | Launch the app's registered uninstaller. Usage shown only if real data exists, else "Unknown". |
+| 8 | Uninstall permanently | Shot | Uninstall | 6 | planned | Native uninstaller, then leftover review with approval. |
+| 9 | Uninstall temporarily | Shot | Uninstall | later | needs decision | Needs archive and restore of an app. Risky. Not planned until you decide. |
+| 10 | Duplicate finder: all drives or chosen folders; duplicate and hidden files | Shot | Storage | 7 | planned | Size, then partial hash, then full hash. Read-only scan; review; keep-one rule; Recycle Bin only; protected paths. |
+| 11 | Cloud drive cleaner | Shot (menu only) | Storage | n/a | declined (owner, 2026-12-06) | Skipped by the owner. |
+| 12 | Active, sleeping and excluded apps with impact High, Medium, Low; sleep, activate, activate all | Shot | Monitor | later | declined (owner, 2026-12-06) | Skipped by the owner. No sleep, activate or app blocking. |
+| 13 | Startup apps: name, publisher, path, on/off | Shot | Startup | 5 | done | Run keys (user, all users, 32-bit) and Startup folders; on/off uses Windows' own StartupApproved switch, so nothing is deleted and switching back restores it; each change logged with the previous value. All-users entries need administrator rights. |
+| 14 | Scheduled tasks list with enable/disable | Shot | Startup | 5 | planned | Warn on system-critical tasks. Needs admin for some. |
+| 15 | Context menu entries by type (Directory, Desktop background, File) with enable/disable | Shot | Startup | 5 | planned | Reversible toggles with backup. |
+| 16 | Windows services list: name, publisher, startup type toggle | Shot | Startup | 5 | planned | Admin required; warn and block known critical services. |
+| 17 | Software updater: outdated, up to date, skipped; current vs new version; importance; update one or all | Shot | Update | 10 | planned (owner, 2026-12-06) | Needs network. User-started, via `winget`; every update is listed first and confirmed. All features free, no Pro. |
+| 18 | Driver updater: outdated, up to date, skipped; categories; restore previous version; filter | Shot | Drivers | 10 | planned (owner, 2026-12-06) | Read-only list first (name, version, date). Updates only through Windows Update or the maker's signed package; restore point before any change; restore previous version. All free, no Pro. |
 | 19 | Settings tabs: General, Menu, Scheduling, Updates, Privacy, About, Help | Shot | Settings | each phase | planned | Scheduling off by default, opt-in, via Task Scheduler. Updates: manual check, no auto-install. Privacy: "no telemetry". About: version, licences. |
 | 20 | Update channel: stable or early access, manual or automatic check | Shot | Settings | 10 | planned (owner, 2026-12-06) | Opt-in and off by default; the check only asks for the latest version number and sends nothing about your PC. No Pro. |
 | 21 | Promotional banner for a third-party product | Shot | none | none | declined | Violates "no ads, no bundled software". |
@@ -44,21 +44,21 @@ Where each planned feature comes from, where it lives in fluxCare, and how risky
 | 25 | Operations: delete files, delete folders, delete if older than N days, recurse, remove self, remove empty folders | Folder | Rules engine | 2.5 | done (dry-run) | Recoverable deletion first. |
 | 26 | Folder variables (temp, local app data, program data, user folders, Known Folders) | Folder | Rules engine | 2.5 | done (dry-run) | Resolve with windows-rs Known Folders. An unresolved variable skips the rule; never guess. |
 | 27 | Scope guard: every finding must lie inside its rule's own folders | Folder | Safety layer | 2.5 | done (dry-run) | Plus canonicalise, reject traversal, junction/symlink guard, revalidate before acting. |
-| 28 | Unreadable items counted and shown | Folder | CareClean | 3 | planned | Never silently ignored. |
+| 28 | Unreadable items counted and shown | Folder | Clean | 3 | planned | Never silently ignored. |
 | 29 | Dry-run (`--scan`) listing what would be removed | Folder | Rules engine | 2.5 | done (dry-run) | Deletes nothing. |
 | 30 | Size text in B, KB, MB, GB (1024 base, one decimal) | Folder | UI | 2.5 | done (`format.js`, CLI formatter) | Shared formatter, tested. |
-| 31 | Empty Recycle Bin | Folder | CareClean | 3 | planned | Confirm with size. |
-| 32 | Clear recent documents and jump lists | Folder | CareClean | 3 | needs verification | |
-| 33 | Clear clipboard | Folder | CareClean | 3 | needs verification | Confirm first. |
-| 34 | Flush DNS cache | Folder | CareRepair | 8 | needs verification | Admin. |
-| 35 | Clear Windows event logs | Folder | CareRepair | 8.5 | needs verification | Owner-approved. Admin, typed confirmation, warn about losing diagnostics. |
-| 36 | Clear Office recent-file lists, last-visited lists | Folder | CareClean | 3 | needs verification | Registry reads only; changes go through the backup path. |
-| 37 | Wipe free space | Folder | CareRepair | 8 | needs verification | Owner-approved. Slow, writes a lot to disk. Typed confirmation, cancel at any time, warn on SSDs. |
-| 38 | SSD TRIM | Folder | CareRepair | 8 | needs verification | Owner-approved. Only on SSD volumes. |
-| 39 | Saved network passwords and credentials | Folder | CareRepair | 8.5 | needs verification | Owner-approved. List names only (never passwords), per-item selection, typed confirmation, cannot be undone. |
-| 40 | Environment PATH check | Folder | CareRepair | 8 | needs verification | Report broken entries; edit only after approval, with backup of the old value. |
-| 41 | Windows Disk Cleanup launcher | Folder | CareClean | 3 | needs verification | Launch the built-in tool with the user's approval. |
-| 42 | Browser database operations (cookies, history, sessions, last-download path) | Folder | CarePrivacy | 4 | planned | Implemented with the user's own SQLite and LevelDB handling; backup before change. |
+| 31 | Empty Recycle Bin | Folder | Clean | 3 | planned | Confirm with size. |
+| 32 | Clear recent documents and jump lists | Folder | Clean | 3 | needs verification | |
+| 33 | Clear clipboard | Folder | Clean | 3 | needs verification | Confirm first. |
+| 34 | Flush DNS cache | Folder | Repair | 8 | needs verification | Admin. |
+| 35 | Clear Windows event logs | Folder | Repair | 8.5 | needs verification | Owner-approved. Admin, typed confirmation, warn about losing diagnostics. |
+| 36 | Clear Office recent-file lists, last-visited lists | Folder | Clean | 3 | needs verification | Registry reads only; changes go through the backup path. |
+| 37 | Wipe free space | Folder | Repair | 8 | needs verification | Owner-approved. Slow, writes a lot to disk. Typed confirmation, cancel at any time, warn on SSDs. |
+| 38 | SSD TRIM | Folder | Repair | 8 | needs verification | Owner-approved. Only on SSD volumes. |
+| 39 | Saved network passwords and credentials | Folder | Repair | 8.5 | needs verification | Owner-approved. List names only (never passwords), per-item selection, typed confirmation, cannot be undone. |
+| 40 | Environment PATH check | Folder | Repair | 8 | needs verification | Report broken entries; edit only after approval, with backup of the old value. |
+| 41 | Windows Disk Cleanup launcher | Folder | Clean | 3 | needs verification | Launch the built-in tool with the user's approval. |
+| 42 | Browser database operations (cookies, history, sessions, last-download path) | Folder | Privacy | 4 | planned | Implemented with the user's own SQLite and LevelDB handling; backup before change. |
 
 ## 3. Master-plan features (unchanged)
 Overview with real CPU, memory, disk, Windows version (Phase 2); cleaning history; SFC and DISM, Windows Update status (Phase 8); installers, checksums, security audit (Phase 9). See `docs/architecture.md`.
