@@ -8,9 +8,10 @@ Read this whole file before doing any work.
 
 ## Stack (mandatory)
 - Backend: Rust stable, Tauri 2, `windows-rs` for Windows APIs (from Phase 2).
-- Frontend: HTML5, CSS3, vanilla JavaScript (ES modules). Lucide icons and Inter are vendored locally.
+- Frontend: HTML5, vanilla JavaScript (ES modules), Tailwind CSS 4 with Flowbite (owner-approved 2026-12-05). Lucide icons and the Katagami fonts are bundled locally.
+- Styling: utility classes following Flowbite component patterns. Source stylesheet `styles/app.css` (tokens, Flowbite plugin); Tailwind builds it into `src/styles/app.css` (`npm run css`, git-ignored). Flowbite's JavaScript is not loaded; use native elements (`<dialog>`, radios) for behaviour.
 - Forbidden: React, TypeScript, Vue, Angular, Next.js, Svelte, SolidJS, egui, eframe. No frontend framework without explicit owner approval.
-- Node is for dev tooling only (ESLint, Tauri CLI, asset vendoring). No bundler.
+- Node is for dev tooling only (ESLint, Tauri CLI, Tailwind CLI, asset vendoring). No bundler: JS modules ship as-is.
 
 ## Architecture rules
 - All filesystem and Windows operations are implemented in Rust. JavaScript never touches the filesystem.
@@ -29,7 +30,7 @@ Read this whole file before doing any work.
 7. CCleaner and the old `New folder` prototype are feature references only. Do not copy their rule files, strings, palette, icons, illustrations, layout or decompiled data. Write fluxCare's own rules, copy and design.
 
 ## Design
-Colours and spacing come from the fluxCare design system (tokens in `src/styles/main.css`). Light and dark themes. Never show mock system information as real measurements.
+Colours, type and spacing come from the fluxCare design system (tokens in `styles/app.css`, mapped onto Flowbite's colour names). Type is Katagami (text) and Katagami Round (headings), weight 400 only. Light and dark themes. Never show mock system information as real measurements.
 
 ## Workflow
 - One focused feature at a time. Never implement the whole app at once. Do not start a phase before the previous one passes acceptance.
@@ -48,4 +49,5 @@ npm run build
 ```
 
 ## Roadmap status
-Phases 1 (Foundation) and 2 (System Overview) done. Next: Phase 2.5 (rules engine and safety layer). See `docs/architecture.md`, `docs/feature-matrix.md` and `docs/design-brief.md`.
+Phases 1 (Foundation), 2 (System Overview) and 2.5 (rules engine and safety layer, dry-run only) done. Phase 3 (Clean page: analyze, preview, confirm, remove) done. Next: Phase 3.5 (Processes and Services), which needs its own go-ahead. Module labels in the UI are short (Clean, Privacy, Startup, Uninstall, Storage, Monitor, Repair). Never install, change or remove Microsoft PC Manager without asking the owner. See `docs/architecture.md`, `docs/feature-matrix.md` and `docs/design-brief.md`.
+

@@ -15,9 +15,9 @@ test("every unavailable route documents its phase and release", () => {
   }
 });
 
-test("module labels use the official spelling", () => {
+test("module labels are the short names", () => {
   const labels = ROUTES.map((r) => r.label);
-  for (const expected of ["CareClean", "CarePrivacy", "CareStartup", "CareUninstall", "CareStorage", "CareMonitor", "CareRepair"]) {
+  for (const expected of ["Clean", "Privacy", "Startup", "Uninstall", "Storage", "Monitor", "Repair"]) {
     assert.ok(labels.includes(expected), expected);
   }
 });
@@ -38,3 +38,4 @@ test("hashForRoute round-trips and rejects unknown ids", () => {
   assert.equal(hashForRoute("bogus"), `#/${DEFAULT_ROUTE}`);
   assert.equal(findRoute("bogus"), null);
 });
+

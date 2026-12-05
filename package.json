@@ -9,15 +9,19 @@
     "vendor": "node scripts/vendor-assets.mjs",
     "lint": "eslint src scripts tests",
     "test": "node --test \"tests/js/*.test.mjs\"",
-    "build": "node scripts/check-frontend.mjs",
-    "tauri": "tauri"
+    "build": "npm run css && node scripts/check-frontend.mjs",
+    "tauri": "tauri",
+    "css": "tailwindcss -i styles/app.css -o src/styles/app.css --minify",
+    "fonts": "python -I scripts/build-fonts.py"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@fontsource-variable/inter": "^5.3.0",
+    "@tailwindcss/cli": "4.3.5",
     "@tauri-apps/cli": "^2.13.0",
     "eslint": "^10.16.0",
+    "flowbite": "4.0.2",
     "globals": "^17.15.0",
-    "lucide-static": "^1.87.0"
+    "lucide-static": "^1.87.0",
+    "tailwindcss": "4.3.5"
   }
 }

@@ -32,7 +32,7 @@ Feeling to create: calm, honest, in control. The app explains before it acts.
 - Spelling: **fluxCare** (flux lowercase, C uppercase) everywhere, including code strings and docs.
 - Logo files live in `src/assets/brand/`: horizontal lock-up (default), vertical lock-up (narrow or centred layouts), mark alone (app icon, favicon, tight corners).
 - Use the supplied files only. Do not redraw, stretch, shadow, gradient or recolour the mark or wordmark separately. Keep mark and wordmark together in lock-ups.
-- Place on white or the page surface only. In the sidebar the logo always sits on a white panel, because no dark-theme lock-up exists yet. (The design system has a dark app icon, but no reverse horizontal or vertical lock-up.)
+- Place on the page or sidebar surface only, with no panel behind it. Light theme: the brand-deep logo (`fluxcare-horizontal.svg`, 7.3:1 on the sidebar). Dark theme: the white logo (`fluxcare-horizontal-white.svg`, 10.9:1), owner-approved 2026-12-05. It is the supplied file with its single fill set to white; replace it if the brand owner supplies an official reverse lock-up.
 - Clear space: the wordmark's x-height on all sides of a lock-up; a quarter of the mark's height around the mark alone (to confirm, as in the design system). Minimum sizes: horizontal 160 px wide, vertical 96 px tall, mark alone 24 px.
 - One logo per view. Top-left in headers; never centred in running content.
 
@@ -99,10 +99,10 @@ Rules:
 - Orange and purple accents are reserved for charts.
 
 ## 6. Typography
-- **Inter**, bundled locally (variable, 100 to 900). No remote fonts.
-- Scale: page title 22/28 (600), section title 18/24 (600) (the design system's h1 and h2 sizes; it sets them at weight 400 because Katagami's weights are unconfirmed), body 16/24 (400), caption and helper 13/18 (400), table cells 15/22.
+- **Katagami** (Katagami Text) for body and UI text, **Katagami Round** for headings, both at **weight 400 only**, as the design system sets. Bundled locally as Latin subsets (`scripts/build-fonts.py`, SIL OFL 1.1). No remote fonts.
+- Scale: page title 22/28, section title 18/24 (both Katagami Round), body 16/24 (400), caption and helper 13/18 (400), table cells 15/22.
 - Left aligned, never justified. No decorative or script faces.
-- Note: the design system names Katagami (text) and Katagami Round (headings), which are not available. Inter is the plan's choice. If Katagami files and a licence are supplied, swap `--font` in `src/styles/main.css` only.
+- Emphasis comes from size, colour and fills, never from bold. Selected and active states use a fill (`--nav-active-bg`, `--action-primary`).
 
 ## 7. Spacing, radius, elevation
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32, 40 px (`--space-1` to `--space-10`). Cards use 16 px padding, page padding 32 px, section gaps 24 px.
@@ -118,9 +118,9 @@ Rules:
 - No promotional banners, no upgrade buttons, no count badges that imply problems. A count may appear only as a neutral number of items a user can act on, and only after the user has run a scan.
 
 ## 9. Component inventory
-Components are plain CSS and vanilla JavaScript. The design system lists Tailwind CSS and Flowbite as a planned stack; fluxCare does not use them (no bundler, no framework, see `CLAUDE.md`). Lucide icons are vendored locally.
+Components are Tailwind CSS utility classes following Flowbite patterns (sidebar, card, button, badge, progress, toast, modal, radio card), built by vanilla JavaScript. Flowbite's colour names are mapped to fluxCare tokens in `styles/app.css`, so Flowbite markup renders in fluxCare colours. Flowbite's JavaScript is not loaded; behaviour comes from native elements. Lucide icons are vendored locally.
 
-Built (Phase 1, `src/scripts/components.js`, `src/styles/components.css`): nav item, page header, card, button (primary, secondary, danger), badge, empty state, option group (radio cards), dialog (confirm), toast (icon plus label), fact list.
+Built (Phase 1, `src/scripts/components.js`): nav item, page header, card, button (primary, secondary, danger), badge, empty state, option group (radio cards), dialog (confirm), toast (icon plus label), fact list.
 
 To build, with the phase that needs each:
 
@@ -175,10 +175,9 @@ fluxCare copies **features only**. It does not copy CCleaner's layout, colours, 
 | Say when a feature needs administrator rights | Elevate the whole app |
 
 ## 14. Open questions
-1. Dark-theme logo (reverse version) from the brand owner.
-2. Katagami font files and licence, or confirm Inter as final.
+1. Official reverse (white) lock-ups from the brand owner, to replace the white logo made from the supplied file.
+2. Bengali or other non-Latin text: the bundled Katagami files are Latin only. Rebuild with more ranges if needed.
 3. Tagline: this project uses "Your PC. In Good Health."; the design system lists the tagline "Care for your system. Keep things flowing." and the brand line "Your system. In good hands." Confirm which appear in the app and where.
 4. Chart colours beyond brand blues, orange and purple (a third or fourth series), if needed.
-5. Heading weight: 600 with Inter (current) or 400 as in the design system.
-6. Whether to offer a compact density mode for large tables.
-7. Decisions needed on Performance Optimizer, driver updates and temporary uninstall (see the feature matrix).
+5. Whether to offer a compact density mode for large tables.
+6. Decisions needed on Performance Optimizer, driver updates and temporary uninstall (see the feature matrix).

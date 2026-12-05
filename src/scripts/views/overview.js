@@ -59,7 +59,7 @@ function storageCard(disks) {
       children: emptyState({ iconName: "hard-drive", title: "No drives found", message: "Windows did not report any drives with a size." }),
     });
   }
-  const list = el("div", { class: "disk-list" });
+  const list = el("div", { class: "flex flex-col gap-4" });
   for (const disk of disks) {
     const used = disk.total_bytes - disk.free_bytes;
     const percent = (used / disk.total_bytes) * 100;
@@ -69,12 +69,12 @@ function storageCard(disks) {
       percent,
       text: `${formatBytes(disk.free_bytes)} free of ${formatBytes(disk.total_bytes)}`,
     });
-    const meta = el("div", { class: "disk-meta" }, [
+    const meta = el("div", { class: "flex flex-wrap items-center gap-x-3 gap-y-2 text-caption text-body-subtle" }, [
       el("span", { text: diskKindLabel(disk.kind) }),
       disk.file_system ? el("span", { text: disk.file_system }) : null,
       isLowSpace(disk.free_bytes, disk.total_bytes) ? createBadge("Low free space", "info") : null,
     ]);
-    list.append(el("div", { class: "disk-row" }, [meter.element, meta]));
+    list.append(el("div", { class: "flex flex-col gap-2" }, [meter.element, meta]));
   }
   return createCard({ title: "Storage", children: list });
 }
@@ -138,7 +138,7 @@ function liveCards(snapshot) {
 }
 
 export async function renderOverview() {
-  const root = el("div", { class: "view-inner" }, [
+  const root = el("div", { class: "flex flex-col gap-6 max-w-[880px]" }, [
     pageHeader("Overview", "Readings from this PC. Nothing here is sample data."),
   ]);
 
@@ -148,7 +148,7 @@ export async function renderOverview() {
     const snapshot = snapshotResult.value;
     const [processor, memory] = liveCards(snapshot);
     root.append(
-      el("div", { class: "overview-grid" }, [windowsCard(snapshot.os), deviceCard(snapshot.machine), processor, memory]),
+      el("div", { class: "grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-4" }, [windowsCard(snapshot.os), deviceCard(snapshot.machine), processor, memory]),
       storageCard(snapshot.disks),
     );
   } else {
@@ -168,8 +168,8 @@ export async function renderOverview() {
       : errorCard("This app", appResult.reason);
   const promises = createCard({
     title: "Our commitments",
-    children: el("ul", { class: "promise-list" }, PROMISES.map((text) => el("li", { text }))),
+    children: el("ul", { class: "m-0 pl-5 list-disc flex flex-col gap-1" }, PROMISES.map((text) => el("li", { text }))),
   });
-  root.append(el("div", { class: "overview-grid" }, [about, promises]));
+  root.append(el("div", { class: "grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-4" }, [about, promises]));
   return root;
 }

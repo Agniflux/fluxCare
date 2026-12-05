@@ -7,3 +7,6 @@
 Thumbs.db
 .env
 .env.*
+
+# Built by Tailwind from styles/app.css ("npm run css")
+/src/styles/app.css

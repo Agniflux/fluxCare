@@ -22,7 +22,8 @@ Overview, CareClean, CarePrivacy, CareRegistry, CareStartup, CareUninstall, Care
 ## Develop
 ```powershell
 npm install
-npm run vendor      # copies Inter and Lucide icons from node_modules into src/assets
+npm run vendor      # copies Lucide icons from node_modules into src/assets
+npm run css         # builds src/styles/app.css with Tailwind (cargo tauri dev also runs it)
 cargo tauri dev
 ```
 
@@ -43,4 +44,4 @@ cargo tauri build --debug --no-bundle
 Installers (MSI/NSIS) arrive in Phase 9.
 
 ## License
-MIT. Bundled Inter (SIL OFL) and Lucide (ISC) license texts are in `src/assets/`.
+MIT. Bundled Katagami (SIL OFL) and Lucide (ISC) license texts are in `src/assets/`. Tailwind CSS and Flowbite are MIT.

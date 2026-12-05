@@ -1,5 +1,5 @@
 // Copies third-party frontend assets out of node_modules into src/assets so the
-// app is fully offline and never loads fonts or icons from a CDN.
+// app is fully offline and never loads icons from a CDN.
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,8 +11,8 @@ const assets = join(root, "src", "assets");
 // Lucide icons used by the sidebar and UI. Add a name here to vendor another.
 const ICONS = [
   "layout-dashboard",
-  "sparkles",
-  "shield-check",
+  "brush-cleaning",
+  "eye-off",
   "rocket",
   "package-x",
   "hard-drive",
@@ -24,6 +24,18 @@ const ICONS = [
   "circle-alert",
   "triangle-alert",
   "x",
+  "chevron-down",
+  "chevron-right",
+  "trash-2",
+  "search",
+  "chevron-up",
+  "chevrons-up-down",
+  "refresh-cw",
+  "files",
+  "globe",
+  "database",
+  "arrow-right",
+  "circle-stop",
 ];
 
 function copy(from, to) {
@@ -35,15 +47,12 @@ function copy(from, to) {
   console.log(`vendored ${to.replace(root, ".")}`);
 }
 
-const inter = join(nm, "@fontsource-variable", "inter");
-copy(
-  join(inter, "files", "inter-latin-wght-normal.woff2"),
-  join(assets, "fonts", "inter-latin-wght-normal.woff2"),
-);
-copy(join(inter, "LICENSE"), join(assets, "fonts", "LICENSE-Inter-OFL.txt"));
+// Katagami fonts are not on npm; scripts/build-fonts.py builds them from the
+// installed font files.
 
 const lucide = join(nm, "lucide-static");
 for (const name of ICONS) {
   copy(join(lucide, "icons", `${name}.svg`), join(assets, "icons", `${name}.svg`));
 }
 copy(join(lucide, "LICENSE"), join(assets, "icons", "LICENSE-Lucide.txt"));
+

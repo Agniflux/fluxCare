@@ -60,6 +60,30 @@ export function cancelScan() {
   return call("cancel_scan");
 }
 
+/**
+ * Removes what the scan with `scanId` found for `ruleIds`. Only ids go to
+ * Rust, never paths. `mode` is "recycle" or "permanent". Call it only after
+ * the user confirmed.
+ */
+export function cleanRules(scanId, ruleIds, mode) {
+  return call("clean_rules", { scanId, ruleIds, mode });
+}
+
+export function getCleanHistory(limit = 10) {
+  return call("get_clean_history", { limit });
+}
+
+/** Listens for scan and clean progress. Resolves to a function that stops listening. */
+export async function onProgress(handler, globalObject = globalThis) {
+  const listen = globalObject.__TAURI__?.event?.listen;
+  if (!listen) return () => {};
+  try {
+    return await listen("fluxcare-progress", (event) => handler(event.payload));
+  } catch {
+    return () => {};
+  }
+}
+
 /** Best effort: sends an error to the local log file. Never throws. */
 export async function reportFrontendError(source, message) {
   try {

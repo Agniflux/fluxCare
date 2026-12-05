@@ -1,12 +1,17 @@
 import { createCard, createBadge, emptyState, el, pageHeader } from "../components.js";
 
+function withClass(node, className) {
+  node.classList.add(className);
+  return node;
+}
+
 /** Page for a module that is on the roadmap but not built yet. Shows no data. */
 export function renderPlaceholder(route) {
-  return el("div", { class: "view-inner" }, [
+  return el("div", { class: "flex flex-col gap-6 max-w-[880px]" }, [
     pageHeader(route.label, route.summary),
     createCard({
       children: [
-        createBadge(`Planned for fluxCare ${route.release}`, "info"),
+        withClass(createBadge(`Planned for fluxCare ${route.release}`, "info"), "self-start"),
         emptyState({
           iconName: route.icon,
           title: "Not available yet",

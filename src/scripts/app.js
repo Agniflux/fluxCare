@@ -7,13 +7,27 @@ import { renderView } from "./views/index.js";
 const nav = document.getElementById("nav");
 const view = document.getElementById("view");
 
+// On the active item the badge takes the active text colour, so it keeps its contrast.
+const NAV_BADGE = ["ml-auto", "group-aria-[current=page]:text-on-nav-active", "group-aria-[current=page]:border-on-nav-active"];
+
+function withClass(node, ...classNames) {
+  node.classList.add(...classNames);
+  return node;
+}
+
 function buildNav() {
   for (const route of ROUTES) {
     nav.append(
-      el("a", { class: "nav-item", href: hashForRoute(route.id), "data-route": route.id }, [
+      el("a", {
+        // Flowbite sidebar item. "nav-item" is a hook for markActive, not a style.
+        class:
+          "nav-item group flex items-center gap-3 min-h-10 px-3 py-2 rounded-md text-cell text-heading no-underline hover:bg-nav-hover aria-[current=page]:bg-nav-active aria-[current=page]:text-on-nav-active",
+        href: hashForRoute(route.id),
+        "data-route": route.id,
+      }, [
         icon(route.icon),
         route.label,
-        route.available ? null : createBadge("Soon"),
+        route.available ? null : withClass(createBadge("Soon"), ...NAV_BADGE),
       ]),
     );
   }

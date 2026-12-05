@@ -6,19 +6,19 @@ export const DEFAULT_ROUTE = "overview";
 
 export const ROUTES = [
   { id: "overview", label: "Overview", icon: "layout-dashboard", available: true },
-  { id: "clean", label: "CareClean", icon: "sparkles", available: false, phase: 3, release: "0.1.0",
+  { id: "clean", label: "Clean", icon: "brush-cleaning", available: true,
     summary: "Find temporary files and caches, preview exactly what would be removed, and clean only what you approve." },
-  { id: "privacy", label: "CarePrivacy", icon: "shield-check", available: false, phase: 4, release: "0.2.0",
+  { id: "privacy", label: "Privacy", icon: "eye-off", available: false, phase: 4, release: "0.2.0",
     summary: "Review browser cache, cookies and history separately, with a detailed preview for every action." },
-  { id: "startup", label: "CareStartup", icon: "rocket", available: false, phase: 5, release: "0.2.0",
+  { id: "startup", label: "Startup", icon: "rocket", available: false, phase: 5, release: "0.2.0",
     summary: "See what starts with Windows, turn entries off or on, and restore the original settings." },
-  { id: "uninstall", label: "CareUninstall", icon: "package-x", available: false, phase: 6, release: "0.3.0",
+  { id: "uninstall", label: "Uninstall", icon: "package-x", available: false, phase: 6, release: "0.3.0",
     summary: "List installed apps, run their own uninstallers, and review possible leftovers before removing anything." },
-  { id: "storage", label: "CareStorage", icon: "hard-drive", available: false, phase: 7, release: "0.3.0",
+  { id: "storage", label: "Storage", icon: "hard-drive", available: false, phase: 7, release: "0.3.0",
     summary: "See where disk space goes: large files and folder sizes." },
-  { id: "monitor", label: "CareMonitor", icon: "activity", available: false, phase: 7, release: "0.3.0",
+  { id: "monitor", label: "Monitor", icon: "activity", available: false, phase: 7, release: "0.3.0",
     summary: "Watch CPU, memory and disk use." },
-  { id: "repair", label: "CareRepair", icon: "wrench", available: false, phase: 8, release: "1.0.0",
+  { id: "repair", label: "Repair", icon: "wrench", available: false, phase: 8, release: "1.0.0",
     summary: "Run Windows maintenance tools such as SFC and DISM, only after you approve them." },
   { id: "settings", label: "Settings", icon: "settings", available: true },
 ];
@@ -41,3 +41,4 @@ export function routeIdFromHash(hash) {
 export function hashForRoute(id) {
   return `#/${findRoute(id) ? id : DEFAULT_ROUTE}`;
 }
+
