@@ -8,7 +8,6 @@ import {
   groupByCategory,
   needsAnalysis,
   nextSort,
-  resultFor,
   resultGroups,
   resultNotes,
   resultText,

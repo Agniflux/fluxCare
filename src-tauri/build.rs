@@ -13,6 +13,11 @@ const COMMANDS: &[&str] = &[
     "cancel_scan",
     "clean_rules",
     "get_clean_history",
+    "list_processes",
+    "end_process",
+    "list_services",
+    "control_service",
+    "set_service_start_type",
 ];
 
 fn main() {

@@ -73,6 +73,30 @@ export function getCleanHistory(limit = 10) {
   return call("get_clean_history", { limit });
 }
 
+/** Running processes with memory and CPU. Read-only. */
+export function listProcesses() {
+  return call("list_processes");
+}
+
+/** Ends one process. `startKey` and `name` come from the list, so only the process the user saw can be ended. */
+export function endProcess(pid, startKey, name) {
+  return call("end_process", { pid, startKey, name });
+}
+
+export function listServices() {
+  return call("list_services");
+}
+
+/** `action` is "start", "stop" or "restart". */
+export function controlService(name, action) {
+  return call("control_service", { name, action });
+}
+
+/** Resolves to the previous start type. */
+export function setServiceStartType(name, startType) {
+  return call("set_service_start_type", { name, startType });
+}
+
 /** Listens for scan and clean progress. Resolves to a function that stops listening. */
 export async function onProgress(handler, globalObject = globalThis) {
   const listen = globalObject.__TAURI__?.event?.listen;

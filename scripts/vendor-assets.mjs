@@ -36,6 +36,8 @@ const ICONS = [
   "database",
   "arrow-right",
   "circle-stop",
+  "cpu",
+  "cog",
 ];
 
 function copy(from, to) {

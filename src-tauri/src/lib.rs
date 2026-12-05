@@ -5,6 +5,7 @@ pub mod cleaner;
 pub mod cli;
 pub mod commands;
 pub mod error;
+pub mod manage;
 pub mod models;
 pub mod rules;
 pub mod safety;
@@ -34,7 +35,13 @@ pub fn run() {
         .plugin(log_plugin())
         .manage(commands::system::CpuSampler::new())
         .manage(commands::rules::ScanState::new())
+        .manage(commands::processes::ProcessSampler::new())
         .invoke_handler(tauri::generate_handler![
+            commands::processes::list_processes,
+            commands::processes::end_process,
+            commands::services::list_services,
+            commands::services::control_service,
+            commands::services::set_service_start_type,
             commands::rules::list_rules,
             commands::rules::scan_rules,
             commands::rules::cancel_scan,

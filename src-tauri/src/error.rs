@@ -8,6 +8,8 @@ pub enum AppError {
     #[error("{0}")]
     InvalidInput(String),
     #[error("{0}")]
+    NotAllowed(String),
+    #[error("{0}")]
     Internal(String),
 }
 
@@ -16,6 +18,7 @@ impl AppError {
     pub fn code(&self) -> &'static str {
         match self {
             AppError::InvalidInput(_) => "invalid_input",
+            AppError::NotAllowed(_) => "not_allowed",
             AppError::Internal(_) => "internal",
         }
     }

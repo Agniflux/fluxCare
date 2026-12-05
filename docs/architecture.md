@@ -34,7 +34,7 @@ Revised after the feature review (`docs/feature-matrix.md`). Each phase still ne
 | 2 | 0.1.0 | System overview: CPU, memory, disk, Windows version (done) |
 | 2.5 | 0.1.0 | Rules engine and safety layer: `rules/*.toml`, folder variables, scope guard, dry-run (done) |
 | 3 | 0.1.0 | Clean UI: category tree, analyze, preview, confirm, Recycle Bin or permanent delete, history (done) |
-| 3.5 | 0.2.0 | Processes and Services (Task Manager features), then PC Manager-style items the owner approves |
+| 3.5 | 0.2.0 | Processes and Services: list, end task, start/stop/restart, start type (done). Priority, affinity, groups, disk and network per process, and administrator elevation still to do. PC Manager-style items need the owner's approval |
 | 4 | 0.2.0 | CarePrivacy: browsers |
 | 5 | 0.2.0 | CareStartup: startup apps, scheduled tasks, context menu, services, with backup and restore |
 | 6 | 0.3.0 | CareUninstall |
