@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-restart-as-administrator"
+description = "Enables the restart_as_administrator command without any pre-configured scope."
+commands.allow = ["restart_as_administrator"]
+
+[[permission]]
+identifier = "deny-restart-as-administrator"
+description = "Denies the restart_as_administrator command without any pre-configured scope."
+commands.deny = ["restart_as_administrator"]

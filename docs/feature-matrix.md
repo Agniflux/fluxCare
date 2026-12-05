@@ -87,13 +87,13 @@ Source: Windows Task Manager, which the owner asked to match feature for feature
 
 | # | Feature | Module | Status | Safeguards |
 | --- | --- | --- | --- | --- |
-| 60 | Processes list: name, PID, status, CPU, memory, disk, network, user, command line, publisher; group apps / background / Windows processes | Processes | partly done (3.5): no app/background grouping, status, disk or network columns, threads/handles | Read-only first. |
-| 61 | Sort, search and filter; per-process details (path, parent, threads, handles, start time) | Processes | partly done (3.5): no app/background grouping, status, disk or network columns, threads/handles | Read-only. |
+| 60 | Processes list: name, PID, status, CPU, memory, disk, network, user, command line, publisher; group apps / background / Windows processes | Processes | done (3.5) except network and command line | Apps have a visible window; Windows processes live under the Windows folder or are protected. Status shows Not responding. Disk is read plus write per second. Per-process network use needs system-level tracing (ETW) and is not shown. |
+| 61 | Sort, search and filter; per-process details (path, parent, threads, handles, start time) | Processes | done (3.5) | Threads, handles, priority and CPUs shown for the selected process. |
 | 62 | End task (one process or a process tree) | Processes | done (3.5) | User-started, confirmation naming the process, critical system processes blocked, never automatic. |
-| 63 | Set priority, set affinity, open file location, copy path | Processes | not yet | Confirmation; critical processes blocked. |
+| 63 | Set priority, set affinity, open file location, copy path | Processes | done (3.5) | Right-click or the row menu. Confirmation dialog; critical processes blocked; identity re-checked by pid and start time; real-time priority is not offered; changes are logged and last until the program closes. |
 | 64 | Services list: name, display name, PID, status, start type, description, account | Services | done (3.5) | Read-only first. |
 | 65 | Start, stop, restart a service; change start type (automatic, delayed, manual, disabled) | Services | done (3.5) | Needs administrator rights (UAC only for this tool); critical services blocked; setting snapshot before a change; restore list. |
-| 66 | Open Services / Event Viewer links, go to the service's process | Services | planned | Opens the Windows tool; no custom shell. |
+| 66 | Open Services / Event Viewer links, go to the service's process | Services | done (3.5) | Opens only the two fixed Windows tools. Go to its process selects it on the Processes page. |
 | 67 | Performance graphs (CPU, memory, disk, network, GPU) | Monitor | planned | Real readings only. |
 
 ### Microsoft PC Manager features

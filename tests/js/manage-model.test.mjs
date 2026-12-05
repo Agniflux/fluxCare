@@ -119,3 +119,56 @@ test("every service state has an icon", () => {
   assert.ok(stateIcon("start_pending").icon);
   assert.ok(stateIcon("anything").icon);
 });
+
+import {
+  affinityCpus,
+  groupProcesses,
+  priorityText,
+  processMenu,
+  requestProcessFocus,
+  takeProcessFocus,
+  diskText,
+  statusText,
+} from "../../src/scripts/manage-model.js";
+
+test("processes are grouped into apps, background and Windows, empty groups left out", () => {
+  const list = [
+    { pid: 1, group: "windows" },
+    { pid: 2, group: "app" },
+    { pid: 3, group: "app" },
+  ];
+  const groups = groupProcesses(list);
+  assert.deepEqual(groups.map((g) => [g.id, g.items.length]), [["app", 2], ["windows", 1]]);
+});
+
+test("affinity mask becomes a list of CPU numbers within the core count", () => {
+  assert.deepEqual(affinityCpus("5", 8), [0, 2]);
+  assert.deepEqual(affinityCpus("18446744073709551615", 4), [0, 1, 2, 3]);
+  assert.deepEqual(affinityCpus(null, 4), []);
+});
+
+test("priority, status and disk wording", () => {
+  assert.equal(priorityText({ priority: "below_normal" }), "Below normal");
+  assert.equal(priorityText({ priority: "realtime" }), "Real-time");
+  assert.equal(priorityText({}), "-");
+  assert.equal(statusText({ status: "not_responding" }), "Not responding");
+  assert.equal(diskText({ disk_bytes_per_sec: null }), "-");
+});
+
+test("protected processes cannot be ended or changed from the menu", () => {
+  const noop = () => {};
+  const handlers = { busy: false, onEnd: noop, onPriority: noop, onAffinity: noop, onLocation: noop, onCopyPath: noop, onCopyName: noop };
+  const guarded = processMenu({ name: "csrss.exe", critical: true, start_key: "1", path: "C:/x", priority: "normal", affinity: "1" }, handlers);
+  for (const label of ["End task", "Set priority", "Set CPU affinity"]) {
+    assert.equal(guarded.find((i) => i.label === label).disabled, true, label);
+  }
+  assert.equal(guarded.find((i) => i.label === "Open file location").disabled, false);
+  const open = processMenu({ name: "a.exe", critical: false, start_key: "1", path: "C:/a.exe", priority: "normal", affinity: "1" }, handlers);
+  assert.ok(open.every((i) => !i.disabled));
+});
+
+test("the Services page can ask Processes to select one process, once", () => {
+  requestProcessFocus(42);
+  assert.equal(takeProcessFocus(), 42);
+  assert.equal(takeProcessFocus(), null);
+});

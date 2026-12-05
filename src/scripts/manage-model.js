@@ -8,11 +8,13 @@ const PROCESS_SORTS = {
   pid: (a, b) => a.pid - b.pid,
   cpu: (a, b) => (a.cpu_percent ?? -1) - (b.cpu_percent ?? -1),
   memory: (a, b) => (a.memory_bytes ?? -1) - (b.memory_bytes ?? -1),
+  status: (a, b) => (a.status ?? "").localeCompare(b.status ?? ""),
+  disk: (a, b) => (a.disk_bytes_per_sec ?? -1) - (b.disk_bytes_per_sec ?? -1),
   user: (a, b) => (a.user ?? "").localeCompare(b.user ?? "", "en", { sensitivity: "base" }),
 };
 
 /** Text sorts A to Z first; numbers sort largest first. */
-export const DEFAULT_DIRECTION = { name: "asc", user: "asc", pid: "asc", cpu: "desc", memory: "desc" };
+export const DEFAULT_DIRECTION = { name: "asc", user: "asc", pid: "asc", status: "asc", cpu: "desc", memory: "desc", disk: "desc" };
 
 export function sortProcesses(list, key, direction) {
   const compare = PROCESS_SORTS[key] ?? PROCESS_SORTS.name;
@@ -42,6 +44,75 @@ export function cpuText(p) {
 
 export function memoryText(p) {
   return p.memory_bytes == null ? "-" : formatBytes(p.memory_bytes);
+}
+
+export function diskText(p) {
+  return p.disk_bytes_per_sec == null ? "-" : `${formatBytes(p.disk_bytes_per_sec)}/s`;
+}
+
+export function statusText(p) {
+  return p.status === "not_responding" ? "Not responding" : "Running";
+}
+
+export const GROUPS = [
+  { id: "app", label: "Apps" },
+  { id: "background", label: "Background processes" },
+  { id: "windows", label: "Windows processes" },
+];
+
+/** Splits a list into the three groups, keeping the order inside each. Empty groups are left out. */
+export function groupProcesses(list) {
+  return GROUPS.map((g) => ({ ...g, items: list.filter((p) => p.group === g.id) })).filter((g) => g.items.length > 0);
+}
+
+export const PRIORITIES = [
+  { id: "idle", label: "Low" },
+  { id: "below_normal", label: "Below normal" },
+  { id: "normal", label: "Normal" },
+  { id: "above_normal", label: "Above normal" },
+  { id: "high", label: "High" },
+];
+
+export function priorityText(p) {
+  if (p.priority === "realtime") return "Real-time";
+  return PRIORITIES.find((x) => x.id === p.priority)?.label ?? "-";
+}
+
+/** Logical CPU numbers set in the affinity mask (a decimal string), limited to `cores`. */
+export function affinityCpus(mask, cores) {
+  if (mask == null) return [];
+  const value = BigInt(mask);
+  const out = [];
+  for (let i = 0; i < Math.min(cores, 64); i += 1) if ((value >> BigInt(i)) & 1n) out.push(i);
+  return out;
+}
+
+export function canChangeProcess(p) {
+  return Boolean(p) && !p.critical && p.start_key != null;
+}
+
+/** Menu entries for a process row. */
+export function processMenu(p, { busy, onEnd, onPriority, onAffinity, onLocation, onCopyPath, onCopyName }) {
+  const change = busy || !canChangeProcess(p);
+  return [
+    { label: "End task", danger: true, disabled: busy || !canEndProcess(p), onSelect: () => onEnd(p) },
+    { label: "Set priority", disabled: change || p.priority == null, onSelect: () => onPriority(p) },
+    { label: "Set CPU affinity", disabled: change || p.affinity == null, onSelect: () => onAffinity(p) },
+    { label: "Open file location", disabled: !p.path, onSelect: () => onLocation(p) },
+    { label: "Copy path", disabled: !p.path, onSelect: () => onCopyPath(p.path) },
+    { label: "Copy name", onSelect: () => onCopyName(p.name) },
+  ];
+}
+
+let focusPid = null;
+/** The Services page asks the Processes page to select a process. */
+export function requestProcessFocus(pid) {
+  focusPid = pid;
+}
+export function takeProcessFocus() {
+  const pid = focusPid;
+  focusPid = null;
+  return pid;
 }
 
 export function processTotals(list) {

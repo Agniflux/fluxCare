@@ -1,17 +1,30 @@
 //! Process list and ending a process, with the Windows API.
 
-use windows::core::{PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE};
+use std::collections::HashMap;
+
+use windows::core::{BOOL, HSTRING, PCWSTR, PWSTR};
+use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, LPARAM};
 use windows::Win32::Security::{
-    GetTokenInformation, LookupAccountSidW, TokenUser, SID_NAME_USE, TOKEN_QUERY, TOKEN_USER,
+    GetTokenInformation, LookupAccountSidW, TokenElevation, TokenUser, SID_NAME_USE,
+    TOKEN_ELEVATION, TOKEN_QUERY, TOKEN_USER,
 };
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
 use windows::Win32::System::Threading::{
-    GetProcessTimes, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, TerminateProcess,
-    PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
+    GetCurrentProcess, GetPriorityClass, GetProcessAffinityMask, GetProcessHandleCount,
+    GetProcessIoCounters, GetProcessTimes, OpenProcess, OpenProcessToken,
+    QueryFullProcessImageNameW, SetPriorityClass, SetProcessAffinityMask, TerminateProcess,
+    ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, HIGH_PRIORITY_CLASS,
+    IDLE_PRIORITY_CLASS, IO_COUNTERS, NORMAL_PRIORITY_CLASS, PROCESS_ACCESS_RIGHTS,
+    PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+    PROCESS_TERMINATE,
+};
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GetWindow, GetWindowTextLengthW, GetWindowThreadProcessId, IsHungAppWindow,
+    IsWindowVisible, GW_OWNER, SW_SHOWNORMAL,
 };
 
 /// Closes a handle when dropped.
@@ -46,6 +59,28 @@ pub struct Details {
     pub cpu_time: Option<u64>,
     /// Creation time (FILETIME), which identifies the process together with its pid.
     pub created: Option<u64>,
+    /// "idle", "below_normal", "normal", "above_normal", "high" or "realtime".
+    pub priority: Option<&'static str>,
+    pub handles: Option<u32>,
+    /// Bytes read plus written since the process started.
+    pub io_bytes: Option<u64>,
+    /// CPUs the process may run on, one bit per logical processor.
+    pub affinity: Option<u64>,
+}
+
+/// Priority levels fluxCare lets the user choose. Real-time is never offered.
+pub const PRIORITIES: [&str; 5] = ["idle", "below_normal", "normal", "above_normal", "high"];
+
+fn priority_name(class: u32) -> Option<&'static str> {
+    Some(match class {
+        c if c == IDLE_PRIORITY_CLASS.0 => "idle",
+        c if c == BELOW_NORMAL_PRIORITY_CLASS.0 => "below_normal",
+        c if c == NORMAL_PRIORITY_CLASS.0 => "normal",
+        c if c == ABOVE_NORMAL_PRIORITY_CLASS.0 => "above_normal",
+        c if c == HIGH_PRIORITY_CLASS.0 => "high",
+        0x100 => "realtime",
+        _ => return None,
+    })
 }
 
 fn filetime(ft: FILETIME) -> u64 {
@@ -173,6 +208,22 @@ pub fn details(pid: u32) -> Details {
             out.cpu_time = Some(filetime(kernel) + filetime(user));
         }
         out.user = user_of(process);
+        let class = GetPriorityClass(process);
+        if class != 0 {
+            out.priority = priority_name(class);
+        }
+        let mut handles = 0u32;
+        if GetProcessHandleCount(process, &mut handles).is_ok() {
+            out.handles = Some(handles);
+        }
+        let mut io = IO_COUNTERS::default();
+        if GetProcessIoCounters(process, &mut io).is_ok() {
+            out.io_bytes = Some(io.ReadTransferCount.saturating_add(io.WriteTransferCount));
+        }
+        let (mut mine, mut system) = (0usize, 0usize);
+        if GetProcessAffinityMask(process, &mut mine, &mut system).is_ok() {
+            out.affinity = Some(mine as u64);
+        }
         out
     }
 }
@@ -210,6 +261,200 @@ pub fn terminate(pid: u32, expected_created: u64) -> Result<(), String> {
     }
 }
 
+/// Opens a process for `access` only if it is still the one that was shown.
+fn open_checked(
+    pid: u32,
+    expected_created: u64,
+    access: PROCESS_ACCESS_RIGHTS,
+) -> Result<Handle, String> {
+    // SAFETY: the handle is owned by the returned guard.
+    unsafe {
+        let process = OpenProcess(access | PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+            .map_err(|e| {
+                if e.code().0 as u32 == 0x8007_0005 {
+                    "Windows did not allow it (access denied). It may be protected or run as another user."
+                        .to_string()
+                } else {
+                    format!("could not open the process: {e}")
+                }
+            })?;
+        let guard = Handle(process);
+        let (mut created, mut exited, mut kernel, mut user) = (
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+        );
+        GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user)
+            .map_err(|e| format!("could not check the process: {e}"))?;
+        if filetime(created) != expected_created {
+            return Err(
+                "That process has already ended and its number was reused. Refresh the list."
+                    .into(),
+            );
+        }
+        Ok(guard)
+    }
+}
+
+/// Sets the priority class of the process (one of [`PRIORITIES`]).
+pub fn set_priority(pid: u32, expected_created: u64, priority: &str) -> Result<(), String> {
+    let class = match priority {
+        "idle" => IDLE_PRIORITY_CLASS,
+        "below_normal" => BELOW_NORMAL_PRIORITY_CLASS,
+        "normal" => NORMAL_PRIORITY_CLASS,
+        "above_normal" => ABOVE_NORMAL_PRIORITY_CLASS,
+        "high" => HIGH_PRIORITY_CLASS,
+        _ => return Err("That priority is not available.".into()),
+    };
+    let process = open_checked(pid, expected_created, PROCESS_SET_INFORMATION)?;
+    // SAFETY: valid handle owned by the guard.
+    unsafe { SetPriorityClass(process.0, class) }
+        .map_err(|e| format!("could not change the priority: {e}"))
+}
+
+/// Limits the process to the CPUs in `mask`. The mask must be non-empty and
+/// inside the system's CPUs.
+pub fn set_affinity(pid: u32, expected_created: u64, mask: u64) -> Result<(), String> {
+    let process = open_checked(pid, expected_created, PROCESS_SET_INFORMATION)?;
+    // SAFETY: valid handle owned by the guard; out parameters are locals.
+    unsafe {
+        let (mut mine, mut system) = (0usize, 0usize);
+        GetProcessAffinityMask(process.0, &mut mine, &mut system)
+            .map_err(|e| format!("could not read the CPU settings: {e}"))?;
+        if mask == 0 || mask & !(system as u64) != 0 {
+            return Err("Choose at least one CPU that this PC has.".into());
+        }
+        SetProcessAffinityMask(process.0, mask as usize)
+            .map_err(|e| format!("could not change the CPUs: {e}"))
+    }
+}
+
+/// Process ids that own a visible, titled top-level window, mapped to whether
+/// Windows reports that window as not responding.
+pub fn window_owners() -> HashMap<u32, bool> {
+    unsafe extern "system" fn visit(window: HWND, lparam: LPARAM) -> BOOL {
+        // SAFETY: lparam is the pointer to the map passed to EnumWindows below.
+        unsafe {
+            let map = &mut *(lparam.0 as *mut HashMap<u32, bool>);
+            if IsWindowVisible(window).as_bool()
+                && GetWindow(window, GW_OWNER).map_or(true, |w| w.0.is_null())
+                && GetWindowTextLengthW(window) > 0
+            {
+                let mut pid = 0u32;
+                GetWindowThreadProcessId(window, Some(&mut pid));
+                if pid != 0 {
+                    let hung = IsHungAppWindow(window).as_bool();
+                    let slot = map.entry(pid).or_insert(false);
+                    *slot |= hung;
+                }
+            }
+        }
+        BOOL(1)
+    }
+    let mut map: HashMap<u32, bool> = HashMap::new();
+    // SAFETY: the callback only runs during this call, while `map` is alive.
+    unsafe {
+        let _ = EnumWindows(Some(visit), LPARAM(&mut map as *mut _ as isize));
+    }
+    map
+}
+
+/// Shows the program's file in Explorer.
+pub fn open_location(path: &str) -> Result<(), String> {
+    if !std::path::Path::new(path).is_file() {
+        return Err("The program file could not be found.".into());
+    }
+    let args = format!("/select,\"{path}\"");
+    // SAFETY: plain ShellExecuteW call with owned strings that outlive it.
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            &HSTRING::from("open"),
+            &HSTRING::from("explorer.exe"),
+            &HSTRING::from(args.as_str()),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if result.0 as isize > 32 {
+        Ok(())
+    } else {
+        Err("Explorer could not be opened.".into())
+    }
+}
+
+/// Opens one of Windows' own management windows. Only the two names below are
+/// accepted; JavaScript never supplies a program path.
+pub fn open_windows_tool(tool: &str) -> Result<(), String> {
+    let file = match tool {
+        "services" => "services.msc",
+        "event_viewer" => "eventvwr.msc",
+        _ => return Err("That tool is not available.".into()),
+    };
+    // SAFETY: plain ShellExecuteW call with owned strings that outlive it.
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            &HSTRING::from("open"),
+            &HSTRING::from(file),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if result.0 as isize > 32 {
+        Ok(())
+    } else {
+        Err("Windows could not open that tool.".into())
+    }
+}
+
+/// Whether fluxCare itself runs with administrator rights.
+pub fn is_elevated() -> bool {
+    // SAFETY: the token handle is closed by the guard.
+    unsafe {
+        let mut token = HANDLE::default();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).is_err() {
+            return false;
+        }
+        let _guard = Handle(token);
+        let mut info = TOKEN_ELEVATION::default();
+        let mut returned = 0u32;
+        GetTokenInformation(
+            token,
+            TokenElevation,
+            Some((&mut info as *mut TOKEN_ELEVATION).cast()),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &mut returned,
+        )
+        .is_ok()
+            && info.TokenIsElevated != 0
+    }
+}
+
+/// Starts a new copy of fluxCare with administrator rights (Windows shows its
+/// own prompt). The caller closes this copy afterwards.
+pub fn relaunch_as_admin() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| format!("could not find fluxCare: {e}"))?;
+    // SAFETY: plain ShellExecuteW call with owned strings that outlive it.
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            &HSTRING::from("runas"),
+            &HSTRING::from(exe.to_string_lossy().as_ref()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if result.0 as isize > 32 {
+        Ok(())
+    } else {
+        Err("Administrator rights were not granted, so fluxCare stays as it is.".into())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -228,6 +473,34 @@ mod tests {
         assert!(d.memory_bytes.unwrap_or(0) > 0);
         assert!(d.created.is_some());
         assert!(d.user.is_some());
+    }
+
+    #[test]
+    fn own_process_reports_priority_handles_and_affinity() {
+        let d = details(std::process::id());
+        assert!(d.priority.is_some());
+        assert!(d.handles.unwrap_or(0) > 0);
+        assert!(d.affinity.unwrap_or(0) != 0);
+    }
+
+    #[test]
+    fn priority_and_affinity_changes_check_identity_and_input() {
+        let mut child = std::process::Command::new("cmd")
+            .args(["/C", "ping -n 30 127.0.0.1 > nul"])
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let d = details(pid);
+        let created = d.created.expect("child readable");
+        assert!(set_priority(pid, created + 1, "idle").is_err());
+        assert!(set_priority(pid, created, "realtime").is_err());
+        set_priority(pid, created, "below_normal").unwrap();
+        assert_eq!(details(pid).priority, Some("below_normal"));
+        assert!(set_affinity(pid, created, 0).is_err());
+        let current = d.affinity.unwrap();
+        set_affinity(pid, created, current).unwrap();
+        let _ = child.kill();
+        let _ = child.wait();
     }
 
     #[test]

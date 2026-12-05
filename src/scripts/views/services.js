@@ -10,6 +10,7 @@ import {
   startTypeMessage,
   stateIcon,
   stateLabel,
+  requestProcessFocus,
 } from "../manage-model.js";
 import {
   confirmDialog,
@@ -26,7 +27,8 @@ import {
   sortHeader,
   toast,
 } from "../components.js";
-import { controlService, listServices, setServiceStartType } from "../ipc.js";
+import { controlService, listServices, openWindowsTool, setServiceStartType } from "../ipc.js";
+import { hashForRoute } from "../routes.js";
 
 const COLUMNS = [
   { key: "name", label: "Name", align: "left" },
@@ -70,6 +72,9 @@ export async function renderServices() {
   });
   const filter = filterField.select;
   const refreshButton = createButton({ label: "Refresh", variant: "secondary", iconName: "refresh-cw", onClick: () => reload() });
+  const openTool = (tool, label) => () => openWindowsTool(tool).catch((e) => toast(e?.message ?? `${label} could not be opened.`, "error"));
+  const servicesToolButton = createButton({ label: "Open Services", variant: "secondary", iconName: "external-link", onClick: openTool("services", "Services") });
+  const eventsToolButton = createButton({ label: "Open Event Viewer", variant: "secondary", iconName: "external-link", onClick: openTool("event_viewer", "Event Viewer") });
   const head = el("tr", { class: "h-9" });
   const body = el("tbody");
   const detail = el("div");
@@ -165,6 +170,17 @@ export async function renderServices() {
           el("p", { class: "m-0 -mt-2", text: s.description ?? "No description." }),
           facts,
           can.reason ? el("p", { class: "m-0 text-caption text-body-subtle", text: can.reason }) : null,
+          s.pid
+            ? createButton({
+                label: "Go to its process",
+                variant: "secondary",
+                iconName: "arrow-right",
+                onClick: () => {
+                  requestProcessFocus(s.pid);
+                  window.location.hash = hashForRoute("processes");
+                },
+              })
+            : null,
           // Two groups: run controls on the left, start type on the right, split by a divider.
           el("div", { class: "flex flex-wrap items-center gap-x-4 gap-y-3 pt-3 border-t border-default" }, [
             el("div", { class: "flex flex-wrap items-center gap-2", role: "group", "aria-label": "Run" }, [
@@ -267,7 +283,7 @@ export async function renderServices() {
   }
 
   root.append(
-    el("div", { class: "flex flex-wrap items-center gap-3" }, [searchField.element, filterField.element, refreshButton]),
+    el("div", { class: "flex flex-wrap items-center gap-3" }, [searchField.element, filterField.element, refreshButton, servicesToolButton, eventsToolButton]),
     summary,
     el("div", { class: "max-h-[40vh] overflow-auto border border-default rounded-md" },
       el("table", { class: "w-full table-fixed text-cell border-collapse" }, [el("thead", {}, head), body])),

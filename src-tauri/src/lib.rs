@@ -39,6 +39,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::processes::list_processes,
             commands::processes::end_process,
+            commands::processes::open_windows_tool,
+            commands::processes::set_process_priority,
+            commands::processes::set_process_affinity,
+            commands::processes::open_process_location,
+            commands::processes::restart_as_administrator,
             commands::services::list_services,
             commands::services::control_service,
             commands::services::set_service_start_type,

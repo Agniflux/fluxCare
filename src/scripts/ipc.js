@@ -78,6 +78,31 @@ export function listProcesses() {
   return call("list_processes");
 }
 
+/** Changes a process's priority ("idle", "below_normal", "normal", "above_normal", "high"). */
+export function setProcessPriority(pid, startKey, name, priority) {
+  return call("set_process_priority", { pid, startKey, name, priority });
+}
+
+/** Limits a process to the given logical CPUs (numbers starting at 0). */
+export function setProcessAffinity(pid, startKey, name, cpus) {
+  return call("set_process_affinity", { pid, startKey, name, cpus });
+}
+
+/** Shows the process's program file in Explorer. */
+export function openProcessLocation(pid, startKey, name) {
+  return call("open_process_location", { pid, startKey, name });
+}
+
+/** Starts fluxCare again with administrator rights (Windows asks first) and closes this copy. */
+export function restartAsAdministrator() {
+  return call("restart_as_administrator");
+}
+
+/** Opens a Windows tool: "services" or "event_viewer". */
+export function openWindowsTool(tool) {
+  return call("open_windows_tool", { tool });
+}
+
 /** Ends one process. `startKey` and `name` come from the list, so only the process the user saw can be ended. */
 export function endProcess(pid, startKey, name) {
   return call("end_process", { pid, startKey, name });

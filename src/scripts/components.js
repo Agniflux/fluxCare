@@ -346,3 +346,36 @@ export function confirmDialog({ title, message, confirmLabel = "Confirm", cancel
     dialog.showModal();
   });
 }
+
+/**
+ * Confirmation step with extra content (radios, checkboxes). `content` is a DOM
+ * node the caller reads after this resolves true. `isValid()` is checked on confirm.
+ */
+export function formDialog({ title, message, content, confirmLabel = "Apply", isValid = () => true }) {
+  return new Promise((resolve) => {
+    const dialog = el("dialog", {
+      class: "dialog m-auto w-[calc(100%-32px)] max-w-[440px] p-6 rounded-lg border border-default bg-page text-body",
+      "aria-labelledby": "dialog-title",
+    });
+    const finish = (result) => {
+      dialog.close();
+      dialog.remove();
+      resolve(result);
+    };
+    dialog.append(
+      el("h2", { id: "dialog-title", class: "text-section mb-2", text: title }),
+      message ? el("p", { class: "mb-3", text: message }) : null,
+      content,
+      el("div", { class: "flex justify-end gap-2 mt-6" }, [
+        createButton({ label: "Cancel", variant: "secondary", onClick: () => finish(false) }),
+        createButton({ label: confirmLabel, onClick: () => { if (isValid()) finish(true); } }),
+      ]),
+    );
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      finish(false);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}

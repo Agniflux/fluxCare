@@ -36,7 +36,7 @@ Revised after the feature review (`docs/feature-matrix.md`). Each phase still ne
 | 3 | 0.1.0 | Clean UI: category tree, analyze, preview, confirm, Recycle Bin or permanent delete, history (done) |
 | 4 | 0.2.0 | Privacy: browser cache, cookies and history per installed browser and profile (done; rules use a `{profile}` folder segment). |
 | 5 | 0.2.0 | Startup apps: list and turn on/off (done). Scheduled tasks and context-menu entries still to do. |
-| 3.5 | 0.2.0 | Processes and Services: list, end task, start/stop/restart, start type (done). Priority, affinity, groups, disk and network per process, and administrator elevation still to do. PC Manager-style items need the owner's approval |
+| 3.5 | 0.2.0 | Processes and Services: list, end task, start/stop/restart, start type, priority, affinity, groups, disk use per process, restart as administrator (done). Network use per process is not feasible without system tracing. PC Manager-style items need the owner's approval |
 | 4 | 0.2.0 | Privacy: browsers |
 | 5 | 0.2.0 | Startup: startup apps, scheduled tasks, context menu, services, with backup and restore |
 | 6 | 0.3.0 | Uninstall: list, run the program's own uninstaller, leftover review (done) |

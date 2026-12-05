@@ -19,12 +19,24 @@ pub struct ProcessInfo {
     pub start_key: Option<String>,
     /// Windows needs this one; fluxCare will not end it.
     pub critical: bool,
+    /// "app" (has a window), "windows" (part of Windows) or "background".
+    pub group: &'static str,
+    /// "running" or "not_responding".
+    pub status: &'static str,
+    pub priority: Option<&'static str>,
+    pub handles: Option<u32>,
+    /// Disk read plus write since the previous reading, per second.
+    pub disk_bytes_per_sec: Option<u64>,
+    /// CPUs the process may use, one bit each. A string: it can exceed 2^53.
+    pub affinity: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ProcessList {
     pub processes: Vec<ProcessInfo>,
     pub logical_cores: u32,
+    /// fluxCare runs with administrator rights.
+    pub elevated: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
