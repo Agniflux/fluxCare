@@ -11,6 +11,9 @@
     "allow-get-live-usage",
     "allow-list-rules",
     "allow-scan-rules",
-    "allow-cancel-scan"
+    "allow-cancel-scan",
+    "allow-clean-rules",
+    "allow-get-clean-history"
   ]
 }
+

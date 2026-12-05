@@ -11,6 +11,8 @@ const COMMANDS: &[&str] = &[
     "list_rules",
     "scan_rules",
     "cancel_scan",
+    "clean_rules",
+    "get_clean_history",
 ];
 
 fn main() {

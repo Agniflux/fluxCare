@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-clean-rules"
+description = "Enables the clean_rules command without any pre-configured scope."
+commands.allow = ["clean_rules"]
+
+[[permission]]
+identifier = "deny-clean-rules"
+description = "Denies the clean_rules command without any pre-configured scope."
+commands.deny = ["clean_rules"]

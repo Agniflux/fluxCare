@@ -59,6 +59,8 @@ pub struct RuleResult {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ScanReport {
+    /// Identifies this scan. A clean must quote it, so only what was previewed can be removed.
+    pub scan_id: u64,
     pub scanned_at_unix: u64,
     pub duration_ms: u64,
     pub cancelled: bool,

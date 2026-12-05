@@ -1,9 +1,10 @@
-//! Thin, read-only wrappers around Windows APIs (windows-rs). Nothing here
-//! changes the system. Each module returns plain data from `models`.
+//! Thin wrappers around Windows APIs (windows-rs). Everything is read-only
+//! except `recycle`, which only the cleaner calls after its safety checks.
 
 pub mod cpu;
 pub mod disks;
 pub mod known_folders;
 pub mod memory;
 pub mod os;
+pub mod recycle;
 pub mod registry;

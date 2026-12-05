@@ -45,8 +45,32 @@ pub fn display_path(path: &Path) -> String {
     }
 }
 
+/// One item found by a scan, kept in memory so the same set can be cleaned later.
+#[derive(Debug, Clone)]
+pub struct Pending {
+    pub path: PathBuf,
+    pub is_dir: bool,
+    /// The folder was found because it was empty. It may only be removed while still empty.
+    pub only_if_empty: bool,
+    pub size_bytes: u64,
+    pub modified_unix: Option<u64>,
+    /// Index into RuleFindings::roots.
+    pub root: usize,
+}
+
+/// Everything a rule found, not limited to the items shown in the preview.
+#[derive(Debug, Clone, Default)]
+pub struct RuleFindings {
+    pub rule_id: String,
+    pub roots: Vec<PathBuf>,
+    pub items: Vec<Pending>,
+}
+
 #[derive(Default)]
 struct Acc {
+    all: Vec<Pending>,
+    roots: Vec<PathBuf>,
+    empty_kind: bool,
     items: Vec<Finding>,
     seen: HashSet<String>,
     item_count: u64,
@@ -103,6 +127,14 @@ impl Acc {
         }
         self.item_count += 1;
         self.total_bytes += finding.size_bytes;
+        self.all.push(Pending {
+            path,
+            is_dir: finding.is_dir,
+            only_if_empty: self.empty_kind,
+            size_bytes: finding.size_bytes,
+            modified_unix: finding.modified_unix,
+            root: self.roots.len().saturating_sub(1),
+        });
         self.items.push(finding);
         if self.items.len() > MAX_ITEMS_RETURNED * 4 {
             self.trim();
@@ -378,6 +410,8 @@ fn scan_target(ctx: &ScanContext, template: &str, target: &Target, acc: &mut Acc
         return acc.skip_target(template, e.to_string());
     }
     acc.scanned_any = true;
+    acc.roots.push(root.clone());
+    acc.empty_kind = target.kind == Kind::EmptyFolders;
     match target.kind {
         Kind::Files | Kind::Folders => scan_files_or_folders(ctx, target, &root, acc),
         Kind::EmptyFolders => {
@@ -387,6 +421,11 @@ fn scan_target(ctx: &ScanContext, template: &str, target: &Target, acc: &mut Acc
 }
 
 pub fn scan_rule(rule: &Rule, ctx: &ScanContext) -> RuleResult {
+    scan_rule_collect(rule, ctx).0
+}
+
+/// Like scan_rule, but also returns every finding for a later clean.
+pub fn scan_rule_collect(rule: &Rule, ctx: &ScanContext) -> (RuleResult, RuleFindings) {
     let mut acc = Acc::default();
     for target in &rule.targets {
         scan_target(ctx, &target.path, target, &mut acc);
@@ -404,7 +443,12 @@ pub fn scan_rule(rule: &Rule, ctx: &ScanContext) -> RuleResult {
     } else {
         RuleStatus::NotPresent
     };
-    RuleResult {
+    let findings = RuleFindings {
+        rule_id: rule.id.clone(),
+        roots: acc.roots,
+        items: acc.all,
+    };
+    let result = RuleResult {
         id: rule.id.clone(),
         name: rule.name.clone(),
         category: rule.category.clone(),
@@ -422,33 +466,48 @@ pub fn scan_rule(rule: &Rule, ctx: &ScanContext) -> RuleResult {
         blocked: acc.blocked,
         link_skipped_count: acc.link_skipped,
         skipped_targets: acc.skipped_targets,
-    }
+    };
+    (result, findings)
 }
 
 pub fn scan_rules(rules: &[&Rule], ctx: &ScanContext) -> ScanReport {
+    scan_rules_collect(rules, ctx, &|_, _, _| {}).0
+}
+
+/// Scans the rules in order. on_rule(index, total, rule) is called before each.
+pub fn scan_rules_collect(
+    rules: &[&Rule],
+    ctx: &ScanContext,
+    on_rule: &dyn Fn(usize, usize, &Rule),
+) -> (ScanReport, Vec<RuleFindings>) {
     let started = std::time::Instant::now();
     let mut results = Vec::with_capacity(rules.len());
+    let mut all_findings = Vec::with_capacity(rules.len());
     let mut cancelled = false;
-    for rule in rules {
+    for (index, rule) in rules.iter().enumerate() {
         if ctx.cancel.load(Ordering::Relaxed) {
             cancelled = true;
             break;
         }
-        let result = scan_rule(rule, ctx);
+        on_rule(index, rules.len(), rule);
+        let (result, findings) = scan_rule_collect(rule, ctx);
         cancelled |= result.status == RuleStatus::Cancelled;
         results.push(result);
+        all_findings.push(findings);
         if cancelled {
             break;
         }
     }
-    ScanReport {
+    let report = ScanReport {
+        scan_id: 0,
         scanned_at_unix: unix(ctx.now).unwrap_or(0),
         duration_ms: started.elapsed().as_millis() as u64,
         cancelled,
         total_items: results.iter().map(|r| r.item_count).sum(),
         total_bytes: results.iter().map(|r| r.total_bytes).sum(),
         rules: results,
-    }
+    };
+    (report, all_findings)
 }
 
 /// Checks a previously found item again right before it is acted on (used by

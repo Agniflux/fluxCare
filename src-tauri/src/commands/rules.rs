@@ -1,24 +1,39 @@
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
-use std::time::SystemTime;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime};
 
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 
+use crate::cleaner::{self, history, CleanContext, PermanentRemover, RecycleRemover, Remover};
 use crate::error::AppError;
+use crate::models::clean::{CleanMode, CleanReport, HistoryEntry, Progress};
 use crate::models::scan::{RuleSummary, ScanReport};
 use crate::rules::catalog;
 use crate::rules::model::Rule;
-use crate::rules::scan::{scan_rules as run_scan, ScanContext, MAX_ENTRIES_PER_RULE};
+use crate::rules::scan::{scan_rules_collect, RuleFindings, ScanContext, MAX_ENTRIES_PER_RULE};
 use crate::rules::vars::system_resolver;
 use crate::safety::policy::Policy;
 
 const MAX_RULE_IDS: usize = 200;
+/// A preview older than this must be redone before anything is removed.
+const SCAN_MAX_AGE: Duration = Duration::from_secs(30 * 60);
+const PROGRESS_EVENT: &str = "fluxcare-progress";
 
-/// Shared between the scan command and the cancel command.
+/// What the last scan found. A clean can only act on this, so only items the
+/// user previewed can ever be removed.
+struct StoredScan {
+    id: u64,
+    at: Instant,
+    findings: Vec<RuleFindings>,
+}
+
+/// Shared by the scan, clean and cancel commands.
 #[derive(Default)]
 pub struct ScanState {
     cancel: Arc<AtomicBool>,
     running: Arc<AtomicBool>,
+    last: Mutex<Option<StoredScan>>,
+    next_id: AtomicU64,
 }
 
 impl ScanState {
@@ -91,18 +106,23 @@ pub fn list_rules() -> Result<Vec<RuleSummary>, AppError> {
 #[tauri::command]
 pub async fn scan_rules(
     rule_ids: Vec<String>,
+    app: AppHandle,
     state: State<'_, ScanState>,
 ) -> Result<ScanReport, AppError> {
     let catalog = load_catalog()?;
     select_rules(&catalog, &rule_ids)?;
     if state.running.swap(true, Ordering::SeqCst) {
-        return Err(AppError::InvalidInput("a scan is already running".into()));
+        return Err(AppError::InvalidInput(
+            "a scan or clean is already running".into(),
+        ));
     }
     let guard = RunningGuard(state.running.clone());
     state.cancel.store(false, Ordering::SeqCst);
+    // A new scan replaces the old preview.
+    *lock(&state.last) = None;
     let cancel = state.cancel.clone();
 
-    tauri::async_runtime::spawn_blocking(move || {
+    let (mut report, findings) = tauri::async_runtime::spawn_blocking(move || {
         let _guard = guard;
         let chosen = select_rules(&catalog, &rule_ids)?;
         let policy = Policy::system();
@@ -113,17 +133,150 @@ pub async fn scan_rules(
             max_entries: MAX_ENTRIES_PER_RULE,
             now: SystemTime::now(),
         };
-        Ok(run_scan(&chosen, &ctx))
+        let on_rule = |index: usize, total: usize, rule: &Rule| {
+            emit(&app, "scan", index as u64, total as u64, &rule.name);
+        };
+        Ok::<_, AppError>(scan_rules_collect(&chosen, &ctx, &on_rule))
     })
     .await
-    .map_err(|e| AppError::Internal(format!("scan failed: {e}")))?
+    .map_err(|e| AppError::Internal(format!("scan failed: {e}")))??;
+
+    report.scan_id = state.next_id.fetch_add(1, Ordering::SeqCst) + 1;
+    // A cancelled scan is incomplete, so it cannot be cleaned.
+    if !report.cancelled {
+        *lock(&state.last) = Some(StoredScan {
+            id: report.scan_id,
+            at: Instant::now(),
+            findings,
+        });
+    }
+    Ok(report)
 }
 
-/// Asks a running scan to stop. Safe to call when nothing is running.
+/// Asks a running scan or clean to stop. Safe to call when nothing is running.
 #[tauri::command]
 pub fn cancel_scan(state: State<'_, ScanState>) -> Result<(), AppError> {
     state.cancel.store(true, Ordering::SeqCst);
     Ok(())
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    // A panic elsewhere must not lock the app out of its own state.
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn emit(app: &AppHandle, task: &'static str, done: u64, total: u64, label: &str) {
+    let _ = app.emit(
+        PROGRESS_EVENT,
+        Progress {
+            task,
+            done,
+            total,
+            label: label.to_string(),
+        },
+    );
+}
+
+/// Removes what the last scan found for the chosen rules, after the user
+/// confirmed in the window. `scan_id` must match the scan that was previewed.
+/// The stored findings are used up, so another clean needs a new scan.
+#[tauri::command]
+pub async fn clean_rules(
+    scan_id: u64,
+    rule_ids: Vec<String>,
+    mode: CleanMode,
+    app: AppHandle,
+    state: State<'_, ScanState>,
+) -> Result<CleanReport, AppError> {
+    let catalog = load_catalog()?;
+    select_rules(&catalog, &rule_ids)?;
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::InvalidInput(
+            "a scan or clean is already running".into(),
+        ));
+    }
+    let guard = RunningGuard(state.running.clone());
+    state.cancel.store(false, Ordering::SeqCst);
+
+    let stored = {
+        let mut last = lock(&state.last);
+        match last.as_ref() {
+            Some(s) if s.id == scan_id && s.at.elapsed() <= SCAN_MAX_AGE => last.take(),
+            Some(s) if s.id == scan_id => {
+                *last = None;
+                None
+            }
+            _ => None,
+        }
+    }
+    .ok_or_else(|| {
+        AppError::InvalidInput("The preview is out of date. Analyze again before cleaning.".into())
+    })?;
+
+    let cancel = state.cancel.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = guard;
+        let mut selected: Vec<(String, &RuleFindings)> = Vec::new();
+        for id in &rule_ids {
+            let findings = stored
+                .findings
+                .iter()
+                .find(|f| &f.rule_id == id)
+                .ok_or_else(|| AppError::InvalidInput(format!("rule was not scanned: {id:.64}")))?;
+            let name = catalog
+                .iter()
+                .find(|r| &r.id == id)
+                .map(|r| r.name.clone())
+                .unwrap_or_else(|| id.clone());
+            selected.push((name, findings));
+        }
+
+        let policy = Policy::system();
+        let remover: &dyn Remover = match mode {
+            CleanMode::Recycle => &RecycleRemover,
+            CleanMode::Permanent => &PermanentRemover,
+        };
+        let progress = |done: u64, total: u64, label: &str| emit(&app, "clean", done, total, label);
+        let ctx = CleanContext {
+            policy: &policy,
+            remover,
+            cancel: &cancel,
+            mode,
+            progress: &progress,
+        };
+
+        let dir = history::default_dir();
+        let started = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let mut log_file = dir
+            .as_ref()
+            .and_then(|d| history::open_log(d, started).ok());
+        let mut report = cleaner::clean(
+            &selected,
+            &ctx,
+            log_file.as_mut().map(|(f, _)| f as &mut dyn std::io::Write),
+        );
+        report.log_file = log_file.map(|(_, p)| p.display().to_string());
+        if let Some(dir) = &dir {
+            if let Err(e) = history::append(dir, &history::entry_from(&report)) {
+                log::warn!("could not write the clean history: {e}");
+            }
+        }
+        Ok(report)
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("clean failed: {e}")))?
+}
+
+/// The most recent cleans, newest first.
+#[tauri::command]
+pub fn get_clean_history(limit: Option<usize>) -> Result<Vec<HistoryEntry>, AppError> {
+    let limit = limit.unwrap_or(10).clamp(1, 50);
+    Ok(history::default_dir()
+        .map(|d| history::load(&d, limit))
+        .unwrap_or_default())
 }
 
 #[cfg(test)]

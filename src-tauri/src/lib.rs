@@ -1,6 +1,7 @@
 //! fluxCare backend. All filesystem and Windows operations live in Rust and are
 //! exposed to the frontend only through narrowly scoped Tauri commands.
 
+pub mod cleaner;
 pub mod cli;
 pub mod commands;
 pub mod error;
@@ -37,6 +38,8 @@ pub fn run() {
             commands::rules::list_rules,
             commands::rules::scan_rules,
             commands::rules::cancel_scan,
+            commands::rules::clean_rules,
+            commands::rules::get_clean_history,
             commands::app::get_app_info,
             commands::app::report_frontend_error,
             commands::system::get_system_snapshot,
