@@ -1,4 +1,5 @@
 import { renderClean } from "./clean.js";
+import { renderMonitor } from "./monitor.js";
 import { renderOverview } from "./overview.js";
 import { renderPrivacy } from "./privacy.js";
 import { renderProcesses } from "./processes.js";
@@ -13,6 +14,7 @@ export function renderView(route) {
   if (route.id === "overview") return renderOverview();
   if (route.id === "clean") return renderClean();
   if (route.id === "privacy") return renderPrivacy();
+  if (route.id === "monitor") return renderMonitor();
   if (route.id === "processes") return renderProcesses();
   if (route.id === "uninstall") return renderUninstall();
   if (route.id === "startup") return renderStartup();

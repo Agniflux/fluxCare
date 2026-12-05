@@ -3,8 +3,9 @@ use std::sync::Mutex;
 use tauri::State;
 
 use crate::error::AppError;
-use crate::models::system::{LiveUsage, SystemSnapshot};
+use crate::models::system::{LiveUsage, Performance, SystemSnapshot};
 use crate::sys::cpu::{self, CpuTimes};
+use crate::sys::perf::PerfSampler;
 use crate::sys::{disks, memory, os};
 
 /// Remembers the previous CPU sample so each poll can report usage over the
@@ -60,6 +61,44 @@ pub async fn get_live_usage(sampler: State<'_, CpuSampler>) -> Result<LiveUsage,
     Ok(LiveUsage {
         cpu_percent: sampler.poll()?,
         memory: memory::memory_status()?,
+    })
+}
+
+/// Keeps the disk and network counters between readings.
+pub struct PerfState(Mutex<PerfSampler>);
+
+impl PerfState {
+    pub fn new() -> Self {
+        Self(Mutex::new(PerfSampler::new()))
+    }
+}
+
+impl Default for PerfState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// CPU, memory, disk and network readings for the Monitor page. Read-only.
+#[tauri::command]
+pub async fn get_performance(
+    cpu: State<'_, CpuSampler>,
+    perf: State<'_, PerfState>,
+) -> Result<Performance, AppError> {
+    let cpu_percent = cpu.poll()?;
+    let memory = memory::memory_status()?;
+    let t = perf
+        .0
+        .lock()
+        .map_err(|_| AppError::Internal("performance sampler state is poisoned".into()))?
+        .sample();
+    Ok(Performance {
+        cpu_percent,
+        memory,
+        disk_read_bps: t.disk_read,
+        disk_write_bps: t.disk_write,
+        net_down_bps: t.net_down,
+        net_up_bps: t.net_up,
     })
 }
 

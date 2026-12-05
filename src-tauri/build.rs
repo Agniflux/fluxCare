@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "report_frontend_error",
     "get_system_snapshot",
     "get_live_usage",
+    "get_performance",
     "list_rules",
     "scan_rules",
     "cancel_scan",

@@ -9,6 +9,7 @@
     "allow-report-frontend-error",
     "allow-get-system-snapshot",
     "allow-get-live-usage",
+    "allow-get-performance",
     "allow-list-rules",
     "allow-scan-rules",
     "allow-cancel-scan",

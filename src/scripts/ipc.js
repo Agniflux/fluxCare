@@ -73,6 +73,11 @@ export function getCleanHistory(limit = 10) {
   return call("get_clean_history", { limit });
 }
 
+/** CPU, memory, disk and network readings for the Monitor page. Read-only. */
+export function getPerformance() {
+  return call("get_performance");
+}
+
 /** Running processes with memory and CPU. Read-only. */
 export function listProcesses() {
   return call("list_processes");

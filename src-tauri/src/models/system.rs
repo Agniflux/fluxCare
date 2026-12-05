@@ -88,6 +88,18 @@ pub struct LiveUsage {
     pub memory: MemoryInfo,
 }
 
+/// One reading for the Monitor page. Throughput is in bytes per second; a
+/// value Windows does not give is `None`.
+#[derive(Debug, Clone, Serialize)]
+pub struct Performance {
+    pub cpu_percent: Option<f32>,
+    pub memory: MemoryInfo,
+    pub disk_read_bps: Option<f64>,
+    pub disk_write_bps: Option<f64>,
+    pub net_down_bps: Option<f64>,
+    pub net_up_bps: Option<f64>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

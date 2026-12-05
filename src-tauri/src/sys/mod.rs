@@ -7,6 +7,7 @@ pub mod disks;
 pub mod known_folders;
 pub mod memory;
 pub mod os;
+pub mod perf;
 pub mod processes;
 pub mod recycle;
 pub mod registry;

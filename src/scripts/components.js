@@ -379,3 +379,43 @@ export function formDialog({ title, message, content, confirmLabel = "Apply", is
     dialog.showModal();
   });
 }
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/**
+ * Small line chart. `update(runsByLine)` takes, for each line, the point
+ * strings from linePoints(). Colour is never the only cue: each chart has a
+ * text value and a label next to it.
+ */
+export function createSparkline({ label, width = 300, height = 64, lines = 1 }) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", label);
+  svg.setAttribute("class", "w-full h-16 border-b border-default");
+  const tones = ["text-fg-brand", "text-body-subtle"];
+  const groups = Array.from({ length: lines }, (_, i) => {
+    const g = document.createElementNS(SVG_NS, "g");
+    g.setAttribute("class", tones[i % tones.length]);
+    g.setAttribute("fill", "none");
+    g.setAttribute("stroke", "currentColor");
+    g.setAttribute("stroke-width", "1.5");
+    g.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.append(g);
+    return g;
+  });
+  const update = (runsByLine) => {
+    groups.forEach((g, i) => {
+      g.replaceChildren(
+        ...(runsByLine[i] ?? []).map((points) => {
+          const line = document.createElementNS(SVG_NS, "polyline");
+          line.setAttribute("points", points);
+          line.setAttribute("vector-effect", "non-scaling-stroke");
+          return line;
+        }),
+      );
+    });
+  };
+  return { element: svg, update };
+}

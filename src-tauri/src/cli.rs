@@ -62,12 +62,24 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Some("--list-apps") => Some(list_apps()),
         Some("--list-tasks") => Some(list_tasks()),
         Some("--list-menu") => Some(list_menu()),
+        Some("--perf") => Some(perf()),
         Some("--help") | Some("-h") => {
             print("fluxCare\n  --list-rules\n  --scan [--rule <id>]... [--items <n>]\n");
             Some(0)
         }
         _ => None,
     }
+}
+
+fn perf() -> i32 {
+    let mut sampler = crate::sys::perf::PerfSampler::new();
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    print(&format!(
+        "{:?}
+",
+        sampler.sample()
+    ));
+    0
 }
 
 fn list_tasks() -> i32 {

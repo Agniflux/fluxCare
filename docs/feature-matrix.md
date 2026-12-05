@@ -94,7 +94,7 @@ Source: Windows Task Manager, which the owner asked to match feature for feature
 | 64 | Services list: name, display name, PID, status, start type, description, account | Services | done (3.5) | Read-only first. |
 | 65 | Start, stop, restart a service; change start type (automatic, delayed, manual, disabled) | Services | done (3.5) | Needs administrator rights (UAC only for this tool); critical services blocked; setting snapshot before a change; restore list. |
 | 66 | Open Services / Event Viewer links, go to the service's process | Services | done (3.5) | Opens only the two fixed Windows tools. Go to its process selects it on the Processes page. |
-| 67 | Performance graphs (CPU, memory, disk, network, GPU) | Monitor | planned | Real readings only. |
+| 67 | Performance graphs (CPU, memory, disk, network, GPU) | Monitor | done (7) except GPU | Live charts with two minutes of history, read from Windows' performance counters and adapter counters, plus the top processes by CPU and memory. GPU use is not shown yet. A reading Windows does not give shows as a dash. |
 
 ### Microsoft PC Manager features
 Source: the Microsoft PC Manager app. This is a feature reference only: fluxCare does not copy its assets or text, and **will not install, change or remove Microsoft PC Manager on this PC without asking the owner first.**

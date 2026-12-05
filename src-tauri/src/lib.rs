@@ -36,6 +36,7 @@ pub fn run() {
         .manage(commands::system::CpuSampler::new())
         .manage(commands::rules::ScanState::new())
         .manage(commands::processes::ProcessSampler::new())
+        .manage(commands::system::PerfState::new())
         .invoke_handler(tauri::generate_handler![
             commands::processes::list_processes,
             commands::processes::end_process,
@@ -67,6 +68,7 @@ pub fn run() {
             commands::app::report_frontend_error,
             commands::system::get_system_snapshot,
             commands::system::get_live_usage,
+            commands::system::get_performance,
         ])
         .setup(|_app| {
             log::info!(
