@@ -1,3 +1,4 @@
+pub mod scan;
 pub mod system;
 
 use serde::Serialize;

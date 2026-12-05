@@ -46,6 +46,20 @@ export function getLiveUsage() {
   return call("get_live_usage");
 }
 
+/** The built-in cleaning rules (id, name, category, risk, folders). */
+export function listRules() {
+  return call("list_rules");
+}
+
+/** Dry run for the given rule ids. Only ids are sent, never paths. Changes nothing. */
+export function scanRules(ruleIds) {
+  return call("scan_rules", { ruleIds });
+}
+
+export function cancelScan() {
+  return call("cancel_scan");
+}
+
 /** Best effort: sends an error to the local log file. Never throws. */
 export async function reportFrontendError(source, message) {
   try {

@@ -3,6 +3,7 @@
 
 pub mod cpu;
 pub mod disks;
+pub mod known_folders;
 pub mod memory;
 pub mod os;
 pub mod registry;

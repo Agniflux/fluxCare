@@ -1,0 +1,42 @@
+# fluxCare cleaning rules: System. These usually need administrator rights and
+# are off by default.
+
+[[rule]]
+id = "system.update-downloads"
+name = "Windows Update downloads"
+category = "System"
+description = "Update files that Windows already downloaded. Windows downloads them again if an update is still needed."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%WINDIR%\\SoftwareDistribution\\Download"
+kind = "files"
+recurse = true
+
+[[rule]]
+id = "system.minidumps"
+name = "Windows crash dumps"
+category = "System"
+description = "Small memory dumps saved after a Windows crash (blue screen). Keep them if you are looking for the cause of crashes."
+default = false
+risk = "medium"
+
+[[rule.target]]
+path = "%WINDIR%\\Minidump"
+include = ["*.dmp"]
+kind = "files"
+recurse = false
+
+[[rule]]
+id = "system.program-data-error-reports"
+name = "Windows Error Reporting (all users)"
+category = "System"
+description = "Queued and archived error reports for every account on this PC."
+default = false
+risk = "low"
+
+[[rule.target]]
+path = "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\Temp"
+kind = "files"
+recurse = true

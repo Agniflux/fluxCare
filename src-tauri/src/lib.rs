@@ -1,9 +1,12 @@
 //! fluxCare backend. All filesystem and Windows operations live in Rust and are
 //! exposed to the frontend only through narrowly scoped Tauri commands.
 
+pub mod cli;
 pub mod commands;
 pub mod error;
 pub mod models;
+pub mod rules;
+pub mod safety;
 pub mod sys;
 
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
@@ -29,7 +32,11 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(log_plugin())
         .manage(commands::system::CpuSampler::new())
+        .manage(commands::rules::ScanState::new())
         .invoke_handler(tauri::generate_handler![
+            commands::rules::list_rules,
+            commands::rules::scan_rules,
+            commands::rules::cancel_scan,
             commands::app::get_app_info,
             commands::app::report_frontend_error,
             commands::system::get_system_snapshot,
