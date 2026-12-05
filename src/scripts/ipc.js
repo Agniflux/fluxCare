@@ -36,6 +36,16 @@ export function getAppInfo() {
   return call("get_app_info");
 }
 
+/** Windows, CPU model, device, memory and drives. */
+export function getSystemSnapshot() {
+  return call("get_system_snapshot");
+}
+
+/** CPU percent (null until two samples exist) and memory, for live meters. */
+export function getLiveUsage() {
+  return call("get_live_usage");
+}
+
 /** Best effort: sends an error to the local log file. Never throws. */
 export async function reportFrontendError(source, message) {
   try {

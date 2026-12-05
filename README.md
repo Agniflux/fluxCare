@@ -2,7 +2,7 @@
 
 **Your PC. In Good Health.**
 
-fluxCare is a free, open-source Windows maintenance app built with Rust, Tauri 2 and plain HTML, CSS and JavaScript. It is in early development: **version 0.1.0 is the Phase 1 foundation** (app shell, navigation, themes, logging). It does not scan or change anything on your PC yet.
+fluxCare is a free, open-source Windows maintenance app built with Rust, Tauri 2 and plain HTML, CSS and JavaScript. It is in early development: **version 0.1.0 so far has the app shell and a read-only Overview** (Windows version, device, CPU, memory and drive readings). It does not scan, clean or change anything on your PC yet.
 
 ## Principles
 - Open source, free, no advertisements, no bundled software.
@@ -11,7 +11,7 @@ fluxCare is a free, open-source Windows maintenance app built with Rust, Tauri 2
 - Transparent cleaning rules and local operation logs.
 
 ## Planned modules
-Overview, CareClean, CarePrivacy, CareStartup, CareUninstall, CareStorage, CareMonitor, CareRepair. See the roadmap in `docs/architecture.md`.
+Overview, CareClean, CarePrivacy, CareRegistry, CareStartup, CareUninstall, CareStorage, CareMonitor, CareRepair, CareUpdate. See the roadmap in `docs/architecture.md`, the feature list in `docs/feature-matrix.md` and the design brief in `docs/design-brief.md`.
 
 ## Requirements (to build)
 - Windows 10/11 x64 with WebView2

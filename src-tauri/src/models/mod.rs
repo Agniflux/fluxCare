@@ -1,3 +1,5 @@
+pub mod system;
+
 use serde::Serialize;
 
 /// The product name is always written exactly like this.

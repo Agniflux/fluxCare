@@ -95,7 +95,7 @@
 .btn-secondary {
   background: transparent;
   color: var(--ink-heading);
-  border-color: var(--border-subtle);
+  border-color: var(--border-control);
 }
 
 .btn-secondary:hover {
@@ -104,7 +104,7 @@
 
 .btn-danger {
   background: var(--status-danger);
-  color: #1a0505;
+  color: var(--on-danger);
 }
 
 .btn:disabled {
@@ -167,6 +167,60 @@
   color: var(--ink-heading);
 }
 
+/* Meter */
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--ink-heading);
+}
+
+.meter-value {
+  font-weight: 600;
+}
+
+.meter-track {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0;
+  border-radius: var(--radius-full);
+  background: var(--action-primary);
+}
+
+.disk-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.disk-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.disk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
 /* Option group (radio cards) */
 .option-group {
   display: flex;
@@ -198,7 +252,7 @@
 .option span {
   display: inline-block;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
   color: var(--ink-heading);
 }
@@ -262,7 +316,7 @@
   border: 1px solid var(--border-subtle);
   background: var(--surface-page);
   color: var(--ink-heading);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-toast);
 }
 
 .toast .icon {

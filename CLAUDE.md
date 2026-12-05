@@ -24,8 +24,9 @@ Read this whole file before doing any work.
 2. Approved cleaning roots and protected-path exclusions; canonicalize paths, reject traversal, guard against symlink/junction escapes, revalidate right before acting.
 3. Prefer the Recycle Bin. Handle locked files safely. Never terminate applications automatically. Do not elevate unnecessarily.
 4. Keep local operation logs.
-5. No automatic registry cleaner. Registry reads only for scoped features (startup, installed apps).
+5. **Registry (owner-approved change, replaces "no registry cleaner"):** a registry cleaner is allowed only as the user-started CareRegistry module (Phase 8.5). It must scan first, preview every key, export a `.reg` backup before any change, keep a restore list, block protected keys, never run automatically or on a schedule, and never claim a speed-up. Registry reads for startup and installed-app discovery stay allowed. Free-space wipe, SSD TRIM, saved credentials and network passwords, and event-log clearing are also allowed under the same rules plus typed confirmation. See `docs/feature-matrix.md` section 4.
 6. No telemetry, ads, analytics or unnecessary network connections.
+7. CCleaner and the old `New folder` prototype are feature references only. Do not copy their rule files, strings, palette, icons, illustrations, layout or decompiled data. Write fluxCare's own rules, copy and design.
 
 ## Design
 Colours and spacing come from the fluxCare design system (tokens in `src/styles/main.css`). Light and dark themes. Never show mock system information as real measurements.
@@ -47,4 +48,4 @@ npm run build
 ```
 
 ## Roadmap status
-Phase 1 (Foundation) done. Next: Phase 2 (System Overview). See `docs/architecture.md`.
+Phases 1 (Foundation) and 2 (System Overview) done. Next: Phase 2.5 (rules engine and safety layer). See `docs/architecture.md`, `docs/feature-matrix.md` and `docs/design-brief.md`.

@@ -18,6 +18,8 @@
   --status-danger: #e34a49;
   --status-success: #49c38f;
   --status-warning: #f7d046;
+  --on-danger: #1a0505; /* text on status-danger fills, 5.0:1 */
+  --on-warning: #00213a; /* text on status-warning fills, 11.0:1 */
 
   --space-1: 4px;
   --space-2: 8px;
@@ -48,12 +50,13 @@
   --ink-muted: #546978;
   --ink-accent: #005195;
   --ink-on-brand: #ffffff;
-  --border-subtle: #96d8e7;
+  --border-subtle: #96d8e7; /* cards and dividers only, 1.6:1 */
+  --border-control: #546978; /* inputs, toggles, checkboxes, outline buttons, 5.7:1 */
   --action-primary: #005195;
   --action-primary-hover: #003d74;
   --on-action-primary: #ffffff;
   --focus-ring: #0e92d0;
-  --shadow-card: 0 2px 8px rgba(10, 10, 10, 0.12);
+  --shadow-toast: 0 2px 8px rgba(10, 10, 10, 0.12); /* toasts only */
   --sidebar-bg: #eef5fb;
   --nav-hover: #dcebf7;
   --nav-active-bg: #005195;
@@ -70,12 +73,13 @@
   --ink-muted: #96d8e7;
   --ink-accent: #96d8e7;
   --ink-on-brand: #ffffff;
-  --border-subtle: #546978;
+  --border-subtle: #546978; /* cards and dividers only, 1.4:1 */
+  --border-control: #96d8e7; /* inputs, toggles, checkboxes, outline buttons, 5.1:1 */
   --action-primary: #0e92d0;
   --action-primary-hover: #3aa8dc;
   --on-action-primary: #00213a;
   --focus-ring: #96d8e7;
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-toast: 0 2px 8px rgba(0, 0, 0, 0.3); /* toasts only */
   --sidebar-bg: #003d74;
   --nav-hover: #0a4f8a;
   --nav-active-bg: #0e92d0;

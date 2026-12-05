@@ -9,24 +9,35 @@ src/                     Frontend: HTML, CSS, vanilla JS ES modules (shipped as-
   scripts/views/         One file per page
 src-tauri/               Backend: Rust + Tauri 2
   src/commands/          Thin Tauri commands (validate input, call services)
-  src/models/            Serializable data types
+  src/models/            Serializable data types (`system.rs`: OS, CPU, memory, disks, device)
+  src/sys/               Read-only Windows API wrappers (windows-rs): cpu, memory, disks, os, registry
   src/error.rs           AppError -> {code, message}
   build.rs               Lists every IPC command (app manifest)
   capabilities/          Per-command permissions for the main window
 ```
 
 ## Added in later phases (not created yet)
-`src-tauri/src/safety/` (approved roots, protected paths, path validation), `cleaners/`, `windows/` (windows-rs wrappers), `services/`, `utils/`, and `rules/` (transparent cleaning rules).
+`src-tauri/src/safety/` (approved roots, protected paths, path validation), `cleaners/`, `services/`, `utils/`, and `rules/` (transparent cleaning rules). The windows-rs wrappers live in `sys/` rather than `windows/`, because a module named `windows` would clash with the `windows` crate in `use` paths.
 
 ## Roadmap
+Revised after the feature review (`docs/feature-matrix.md`). Each phase still needs its own go-ahead and must pass its acceptance criteria before the next starts.
+
 | Phase | Release | Content |
 | --- | --- | --- |
 | 1 | 0.1.0 | Foundation: shell, navigation, themes, logging, errors (done) |
-| 2 | 0.1.0 | System overview: CPU, memory, disk, Windows version |
-| 3 | 0.1.0 | CareClean: scan, preview, confirm, Recycle Bin, history |
-| 4-5 | 0.2.0 | CarePrivacy, CareStartup |
-| 6-7 | 0.3.0 | CareUninstall, CareStorage, CareMonitor |
-| 8-9 | 1.0.0 | CareRepair, release engineering, security audit |
+| 2 | 0.1.0 | System overview: CPU, memory, disk, Windows version (done) |
+| 2.5 | 0.1.0 | Rules engine and safety layer: `rules/*.toml`, folder variables, scope guard, dry-run |
+| 3 | 0.1.0 | CareClean UI: tri-state category tree, scan, preview, confirm, Recycle Bin, history |
+| 4 | 0.2.0 | CarePrivacy: browsers |
+| 5 | 0.2.0 | CareStartup: startup apps, scheduled tasks, context menu, services, with backup and restore |
+| 6 | 0.3.0 | CareUninstall |
+| 7 | 0.3.0 | CareStorage (large files, folder sizes, duplicate finder), CareMonitor |
+| 8 | 1.0.0 | CareRepair: SFC, DISM, Windows Update status, free-space wipe, TRIM |
+| 8.5 | 1.0.0 | CareRegistry with backups; saved-credential and event-log tools (typed confirmation) |
+| 9 | 1.0.0 | Release engineering, security audit |
+| 10 | after 1.0 | CareUpdate (winget), CareDrivers, background-app optimizer, cloud drive cleaner, opt-in scheduling |
+
+Planned navigation groups from Phase 3: Clean (CareClean, CarePrivacy, CareRegistry), Manage (CareStartup, CareUninstall, CareStorage), Maintain (CareMonitor, CareRepair, CareUpdate), then Settings. See `docs/design-brief.md`.
 
 ## Adding a command
 1. Write `#[tauri::command]` fn in `commands/` returning `Result<T, AppError>`.

@@ -69,6 +69,31 @@ export function factList(entries) {
   return list;
 }
 
+/**
+ * A horizontal meter. The value is always also shown as text, so the bar is
+ * never the only way to read it. `update(percent, text)` refreshes it.
+ */
+export function createMeter({ label, percent = null, text = "" }) {
+  const fill = el("div", { class: "meter-fill" });
+  const track = el("div", { class: "meter-track" }, fill);
+  const value = el("span", { class: "meter-value" });
+  const bar = el("div", { class: "meter", role: "meter", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": "100" }, [
+    el("div", { class: "meter-head" }, [el("span", { class: "meter-label", text: label }), value]),
+    track,
+  ]);
+  const update = (nextPercent, nextText) => {
+    const known = Number.isFinite(nextPercent);
+    const clamped = known ? Math.min(100, Math.max(0, nextPercent)) : 0;
+    fill.style.width = `${clamped}%`;
+    value.textContent = nextText;
+    if (known) bar.setAttribute("aria-valuenow", String(Math.round(clamped)));
+    else bar.removeAttribute("aria-valuenow");
+    bar.setAttribute("aria-valuetext", nextText);
+  };
+  update(percent, text);
+  return { element: bar, update };
+}
+
 const TOAST_ICONS = { error: "circle-alert", success: "check", info: "info" };
 const TOAST_LABELS = { error: "Error", success: "Done", info: "Notice" };
 

@@ -4,6 +4,7 @@
 pub mod commands;
 pub mod error;
 pub mod models;
+pub mod sys;
 
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
@@ -27,9 +28,12 @@ fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(log_plugin())
+        .manage(commands::system::CpuSampler::new())
         .invoke_handler(tauri::generate_handler![
             commands::app::get_app_info,
             commands::app::report_frontend_error,
+            commands::system::get_system_snapshot,
+            commands::system::get_live_usage,
         ])
         .setup(|_app| {
             log::info!(
