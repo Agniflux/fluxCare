@@ -73,6 +73,37 @@ export function getCleanHistory(limit = 10) {
   return call("get_clean_history", { limit });
 }
 
+/** Places the Storage page can analyse: drives, user folders and the folder chosen last. */
+export function listStorageTargets() {
+  return call("list_storage_targets");
+}
+
+/** Opens Windows' folder picker. Resolves to the new location, or null if cancelled. */
+export function pickStorageFolder() {
+  return call("pick_storage_folder");
+}
+
+export function storageFolderSizes(target) {
+  return call("storage_folder_sizes", { target });
+}
+
+export function storageLargeFiles(target, minMb) {
+  return call("storage_large_files", { target, minMb });
+}
+
+export function storageDuplicates(target, minKb) {
+  return call("storage_duplicates", { target, minKb });
+}
+
+export function cancelStorageScan() {
+  return call("cancel_storage_scan");
+}
+
+/** Sends files from the last scan to the Recycle Bin. Only paths that scan found are accepted. */
+export function removeStorageFiles(paths) {
+  return call("remove_storage_files", { paths });
+}
+
 /** CPU, memory, disk and network readings for the Monitor page. Read-only. */
 export function getPerformance() {
   return call("get_performance");

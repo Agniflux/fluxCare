@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-storage-folder-sizes"
+description = "Enables the storage_folder_sizes command without any pre-configured scope."
+commands.allow = ["storage_folder_sizes"]
+
+[[permission]]
+identifier = "deny-storage-folder-sizes"
+description = "Denies the storage_folder_sizes command without any pre-configured scope."
+commands.deny = ["storage_folder_sizes"]

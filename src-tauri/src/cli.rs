@@ -63,12 +63,60 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Some("--list-tasks") => Some(list_tasks()),
         Some("--list-menu") => Some(list_menu()),
         Some("--perf") => Some(perf()),
+        Some("--storage") => Some(storage_report(args.get(1).map(String::as_str))),
         Some("--help") | Some("-h") => {
             print("fluxCare\n  --list-rules\n  --scan [--rule <id>]... [--items <n>]\n");
             Some(0)
         }
         _ => None,
     }
+}
+
+/// Read-only check of the Storage scans on a real folder: `--storage <folder>`.
+fn storage_report(folder: Option<&str>) -> i32 {
+    let Some(folder) = folder else {
+        print("usage: fluxcare --storage <folder>\n");
+        return 2;
+    };
+    let root = std::path::Path::new(folder);
+    let cancel = AtomicBool::new(false);
+    let quiet = |_: u64| {};
+    let mut out = String::new();
+    let sizes = crate::storage::folder_sizes(root, &cancel, &quiet);
+    let _ = writeln!(
+        out,
+        "{} entries, {} in {} files, {} unreadable",
+        sizes.entries.len(),
+        format_bytes(sizes.total_bytes),
+        sizes.total_files,
+        sizes.unreadable
+    );
+    for e in sizes.entries.iter().take(5) {
+        let _ = writeln!(out, "  {:>10}  {}", format_bytes(e.size), e.name);
+    }
+    let large = crate::storage::large_files(root, 50 * 1_048_576, 5, &cancel, &quiet);
+    let _ = writeln!(out, "largest files ({} scanned):", large.scanned_files);
+    for f in &large.files {
+        let _ = writeln!(out, "  {:>10}  {}", format_bytes(f.size), f.path);
+    }
+    let dups = crate::storage::find_duplicates(root, 1_048_576, &cancel, &quiet);
+    let _ = writeln!(
+        out,
+        "duplicates: {} groups, {} wasted",
+        dups.groups.len(),
+        format_bytes(dups.wasted_bytes)
+    );
+    for g in dups.groups.iter().take(3) {
+        let _ = writeln!(
+            out,
+            "  {} x{}: {}",
+            format_bytes(g.size),
+            g.files.len(),
+            g.files[0].path
+        );
+    }
+    print(&out);
+    0
 }
 
 fn perf() -> i32 {

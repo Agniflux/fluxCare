@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-storage-large-files"
+description = "Enables the storage_large_files command without any pre-configured scope."
+commands.allow = ["storage_large_files"]
+
+[[permission]]
+identifier = "deny-storage-large-files"
+description = "Denies the storage_large_files command without any pre-configured scope."
+commands.deny = ["storage_large_files"]

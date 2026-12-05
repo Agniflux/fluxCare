@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-storage-duplicates"
+description = "Enables the storage_duplicates command without any pre-configured scope."
+commands.allow = ["storage_duplicates"]
+
+[[permission]]
+identifier = "deny-storage-duplicates"
+description = "Denies the storage_duplicates command without any pre-configured scope."
+commands.deny = ["storage_duplicates"]

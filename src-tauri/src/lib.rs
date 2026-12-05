@@ -9,6 +9,7 @@ pub mod manage;
 pub mod models;
 pub mod rules;
 pub mod safety;
+pub mod storage;
 pub mod sys;
 
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
@@ -37,6 +38,7 @@ pub fn run() {
         .manage(commands::rules::ScanState::new())
         .manage(commands::processes::ProcessSampler::new())
         .manage(commands::system::PerfState::new())
+        .manage(commands::storage::StorageState::new())
         .invoke_handler(tauri::generate_handler![
             commands::processes::list_processes,
             commands::processes::end_process,
@@ -69,6 +71,13 @@ pub fn run() {
             commands::system::get_system_snapshot,
             commands::system::get_live_usage,
             commands::system::get_performance,
+            commands::storage::list_storage_targets,
+            commands::storage::pick_storage_folder,
+            commands::storage::storage_folder_sizes,
+            commands::storage::storage_large_files,
+            commands::storage::storage_duplicates,
+            commands::storage::cancel_storage_scan,
+            commands::storage::remove_storage_files,
         ])
         .setup(|_app| {
             log::info!(

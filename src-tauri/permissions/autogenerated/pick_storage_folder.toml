@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pick-storage-folder"
+description = "Enables the pick_storage_folder command without any pre-configured scope."
+commands.allow = ["pick_storage_folder"]
+
+[[permission]]
+identifier = "deny-pick-storage-folder"
+description = "Denies the pick_storage_folder command without any pre-configured scope."
+commands.deny = ["pick_storage_folder"]
