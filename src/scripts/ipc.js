@@ -134,6 +134,24 @@ export function listStartupChanges(limit = 20) {
   return call("list_startup_changes", { limit });
 }
 
+/** Scheduled tasks that run at sign-in or startup (Windows' own tasks are not listed). */
+export function listStartupTasks() {
+  return call("list_startup_tasks");
+}
+
+export function setStartupTaskEnabled(id, enabled) {
+  return call("set_startup_task_enabled", { id, enabled });
+}
+
+/** Context-menu add-ons for files, folders and the folder background. */
+export function listContextMenuItems() {
+  return call("list_context_menu_items");
+}
+
+export function setContextMenuItemEnabled(id, enabled) {
+  return call("set_context_menu_item_enabled", { id, enabled });
+}
+
 export function listInstalledApps() {
   return call("list_installed_apps");
 }

@@ -171,7 +171,7 @@ pub fn name_variants(name: &str, hint: Option<&str>) -> Vec<String> {
 
 // ---- Registry ---------------------------------------------------------------
 
-fn sub_keys(root: HKEY, path: &str) -> Vec<String> {
+pub(crate) fn sub_keys(root: HKEY, path: &str) -> Vec<String> {
     let Ok(key) = open(root, path, false) else {
         return Vec::new();
     };

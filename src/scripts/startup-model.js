@@ -2,8 +2,8 @@
 
 export const TABS = [
   { id: "apps", label: "Startup apps" },
-  { id: "tasks", label: "Scheduled tasks", soon: true },
-  { id: "context", label: "Context menu", soon: true },
+  { id: "tasks", label: "Scheduled tasks" },
+  { id: "context", label: "Context menu" },
 ];
 
 export function filterStartup(list, query, filter = "all") {
@@ -62,4 +62,53 @@ export function restorable(changes, list) {
 
 export function changeText(change) {
   return `${change.name} turned ${change.enabled ? "on" : "off"}`;
+}
+
+/** What each extra tab lists and how its wording reads. */
+export const EXTRA_TABS = {
+  tasks: {
+    idPrefix: "task|",
+    caption: "Scheduled tasks that run when you sign in or when Windows starts. Windows' own tasks are not listed.",
+    column: "Runs automatically",
+    searchLabel: "Search scheduled tasks",
+    emptyText: "No scheduled tasks start at sign-in or startup.",
+    note: "Turning a task off keeps it in Task Scheduler; you can turn it back on here. Some tasks need administrator rights to change.",
+  },
+  context: {
+    idPrefix: "menu|",
+    caption: "Add-ons that put extra items in the right-click menu of files, folders and the folder background.",
+    column: "Shows in menu",
+    searchLabel: "Search context menu items",
+    emptyText: "No context-menu add-ons were found.",
+    note: "Turning an add-on off hides its items for your account only; nothing is uninstalled. Menu items that are not add-ons (such as Open with Code) are not listed yet. Changes show the next time you open Explorer.",
+  },
+};
+
+export function extraConfirm(kind, entry, enable) {
+  if (kind === "tasks") {
+    return enable
+      ? `Let the task ${entry.name} run automatically again?`
+      : `Stop the task ${entry.name} from running automatically? It stays in Task Scheduler and you can turn it back on here.`;
+  }
+  return enable
+    ? `Show ${entry.name} in the right-click menu again?`
+    : `Hide ${entry.name} from the right-click menu? It is not uninstalled and you can turn it back on here.`;
+}
+
+export function filterExtra(list, query, filter = "all") {
+  const q = query.trim().toLowerCase();
+  return list.filter((e) => {
+    if (filter === "on" && !e.enabled) return false;
+    if (filter === "off" && e.enabled) return false;
+    if (!q) return true;
+    return [e.name, e.publisher ?? "", e.command, e.when ?? e.scope ?? ""].some((t) => t.toLowerCase().includes(q));
+  });
+}
+
+/** Changes that can still be undone on one extra tab; log ids carry the tab's prefix. */
+export function restorableExtra(changes, list, prefix) {
+  return restorable(
+    changes.filter((c) => c.id.startsWith(prefix)).map((c) => ({ ...c, id: c.id.slice(prefix.length) })),
+    list,
+  );
 }

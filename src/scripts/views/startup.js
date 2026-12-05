@@ -1,12 +1,20 @@
-import { TABS, changeText, filterStartup, menuItems, restorable, startupConfirm, startupCounts, startupNote, startupSummary } from "../startup-model.js";
+import { EXTRA_TABS, TABS, changeText, extraConfirm, filterExtra, filterStartup, menuItems, restorable, restorableExtra, startupConfirm, startupCounts, startupNote, startupSummary } from "../startup-model.js";
 import { attachContextMenu, showContextMenu } from "../context-menu.js";
 import { confirmDialog, createBadge, createButton, createCard, el, icon, pageHeader, toast } from "../components.js";
-import { listStartupChanges, listStartupEntries, setStartupEnabled } from "../ipc.js";
+import {
+  listContextMenuItems,
+  listStartupChanges,
+  listStartupEntries,
+  listStartupTasks,
+  setContextMenuItemEnabled,
+  setStartupEnabled,
+  setStartupTaskEnabled,
+} from "../ipc.js";
 
 // Startup page (design brief section 8): tabs, one toggle row per program with
 // its path under the name, a row menu, and a list of changes that can be undone.
 
-const FIELD = "h-10 rounded-sm border border-control bg-page text-heading text-cell px-3";
+const FIELD = "h-10 min-w-44 rounded-sm border border-control bg-page text-heading text-cell px-3";
 const ICON_BUTTON =
   "inline-flex items-center justify-center size-8 shrink-0 rounded-md text-heading cursor-pointer hover:bg-nav-hover disabled:opacity-55 disabled:cursor-not-allowed";
 
@@ -207,8 +215,164 @@ export async function renderStartup() {
       body,
     ]));
 
+  // ---- Scheduled tasks and context menu ----------------------------------
+  const extra = {
+    tasks: { list: null, query: "", filter: "all", load: listStartupTasks, set: setStartupTaskEnabled },
+    context: { list: null, query: "", filter: "all", load: listContextMenuItems, set: setContextMenuItemEnabled },
+  };
+
+  async function loadExtra(kind) {
+    const tab = extra[kind];
+    const [list, changes] = await Promise.all([tab.load(), listStartupChanges(50).catch(() => [])]);
+    tab.list = list;
+    state.changes = changes;
+  }
+
+  async function toggleExtra(kind, entry) {
+    if (state.busy) return;
+    const enable = !entry.enabled;
+    const ok = await confirmDialog({
+      title: enable ? "Turn on?" : "Turn off?",
+      message: extraConfirm(kind, entry, enable),
+      confirmLabel: enable ? "Turn on" : "Turn off",
+      destructive: !enable,
+    });
+    if (!ok) return;
+    await applyExtra(kind, entry, enable, `${entry.name} is now ${enable ? "on" : "off"}.`);
+  }
+
+  async function applyExtra(kind, entry, enable, doneText) {
+    state.busy = true;
+    renderPanel();
+    try {
+      await extra[kind].set(entry.id, enable);
+      toast(doneText, "success");
+    } catch (error) {
+      toast(error?.message ?? "That did not work.", "error");
+    }
+    state.busy = false;
+    try {
+      await loadExtra(kind);
+    } catch {
+      // Keep the list that is already shown.
+    }
+    renderPanel();
+  }
+
+  function extraPanel(kind) {
+    const config = EXTRA_TABS[kind];
+    const tab = extra[kind];
+    if (tab.list === null) {
+      loadExtra(kind).then(renderPanel, (error) => {
+        tab.list = [];
+        toast(error?.message ?? "The list could not be read.", "error");
+        renderPanel();
+      });
+      return el("p", { class: "m-0 text-body-subtle", role: "status", text: "Reading the list..." });
+    }
+    const visible = filterExtra(tab.list, tab.query, tab.filter);
+    const menuFor = (entry) => [
+      { label: entry.enabled ? "Turn off" : "Turn on", disabled: state.busy, onSelect: () => toggleExtra(kind, entry) },
+      { label: "Copy command", disabled: !entry.command, onSelect: () => copy(entry.command) },
+    ];
+    const rows = visible.map((entry) => {
+      const where = kind === "tasks" ? entry.when : entry.scope;
+      const menuButton = el(
+        "button",
+        {
+          type: "button",
+          class: ICON_BUTTON,
+          "aria-label": `More options for ${entry.name}`,
+          "aria-haspopup": "menu",
+          onClick: (event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            showContextMenu(menuFor(entry), box.right - 8, box.bottom);
+          },
+        },
+        icon("ellipsis"),
+      );
+      const row = el("tr", { class: "border-t border-default align-top" }, [
+        el("td", { class: "px-3 py-2" }, [
+          el("div", { class: "flex flex-wrap items-center gap-2 text-heading" }, [
+            entry.name,
+            entry.file_exists === false ? createBadge("Missing file", "info") : null,
+            createBadge(where),
+          ]),
+          entry.command ? el("div", { class: "text-caption text-body-subtle break-all", text: entry.command }) : null,
+        ]),
+        el("td", { class: "px-3 py-2", text: entry.publisher ?? "Unknown" }),
+        el("td", { class: "px-3 py-2" }, createSwitch({
+          checked: entry.enabled,
+          label: `${entry.name}: ${config.column.toLowerCase()}`,
+          disabled: state.busy,
+          onToggle: () => toggleExtra(kind, entry),
+        })),
+        el("td", { class: "px-2 py-1.5 text-right" }, menuButton),
+      ]);
+      attachContextMenu(row, () => menuFor(entry));
+      return row;
+    });
+    const search = el("input", { type: "search", value: tab.query, placeholder: "Search by name, company or path", "aria-label": config.searchLabel, class: `${FIELD} w-full max-w-[320px]` });
+    search.addEventListener("input", () => {
+      tab.query = search.value;
+      renderPanel();
+      document.querySelector(`input[aria-label="${config.searchLabel}"]`)?.focus();
+    });
+    const select = el("select", { "aria-label": "Show", class: FIELD }, [
+      el("option", { value: "all", text: "All entries" }),
+      el("option", { value: "on", text: "Turned on" }),
+      el("option", { value: "off", text: "Turned off" }),
+    ]);
+    select.value = tab.filter;
+    select.addEventListener("change", () => {
+      tab.filter = select.value;
+      renderPanel();
+    });
+    const undo = restorableExtra(state.changes, tab.list, config.idPrefix);
+    return el("div", { class: "flex flex-col gap-4" }, [
+      el("p", { class: "m-0 text-body-subtle", text: config.caption }),
+      el("div", { class: "flex flex-wrap items-center gap-3" }, [
+        search,
+        select,
+        createButton({ label: "Refresh", variant: "secondary", iconName: "refresh-cw", onClick: () => { tab.list = null; renderPanel(); } }),
+      ]),
+      el("p", { class: "m-0 text-body-subtle", role: "status", "aria-live": "polite", text: `${visible.length} shown. ${tab.list.filter((e) => e.enabled).length} of ${tab.list.length} are on.` }),
+      tab.list.length === 0
+        ? createCard({ title: "Nothing to show", children: el("p", { class: "m-0", text: config.emptyText }) })
+        : el("div", { class: "max-h-[44vh] overflow-auto border border-default rounded-md" },
+            el("table", { class: "w-full text-cell border-collapse" }, [
+              el("caption", { class: "sr-only", text: config.caption }),
+              el("thead", {}, el("tr", {}, ["Name", "Company", config.column, ""].map((label, i) =>
+                el("th", { scope: "col", class: "sticky top-0 px-3 py-2 bg-tint font-normal text-left", ...(i === 3 ? { "aria-label": "Options" } : {}), text: label })))),
+              el("tbody", {}, rows),
+            ])),
+      undo.length === 0
+        ? null
+        : createCard({
+            title: "Changes you can undo",
+            children: el("ul", { class: "m-0 p-0 list-none flex flex-col gap-2" },
+              undo.map(({ change, entry }) =>
+                el("li", { class: "flex flex-wrap items-center gap-x-4 gap-y-1" }, [
+                  el("span", { class: "text-caption text-body-subtle min-w-44", text: formatTime(change.at_unix) }),
+                  el("span", { class: "text-heading flex-1", text: changeText(change) }),
+                  createButton({
+                    label: "Restore",
+                    variant: "secondary",
+                    iconName: "rotate-ccw",
+                    disabled: state.busy,
+                    onClick: () => applyExtra(kind, entry, change.was_enabled, `${entry.name} is back to ${change.was_enabled ? "on" : "off"}.`),
+                  }),
+                ]))),
+          }),
+      el("p", { class: "m-0 text-caption text-body-subtle flex items-center gap-2" }, [icon("info"), config.note]),
+    ]);
+  }
+
   function renderPanel() {
-    const active = TABS.find((t) => t.id === state.tab);
+    if (state.tab !== "apps") {
+      panel.replaceChildren(extraPanel(state.tab));
+      return;
+    }
     if (state.tab === "apps") {
       panel.replaceChildren(
         el("div", { class: "flex flex-wrap items-center gap-3" }, [search, filter, createButton({ label: "Refresh", variant: "secondary", iconName: "refresh-cw", onClick: () => reload().catch(() => toast("The list could not be refreshed.", "error")) })]),
@@ -222,12 +386,6 @@ export async function renderStartup() {
       );
       return;
     }
-    panel.replaceChildren(
-      createCard({
-        title: active.label,
-        children: el("p", { class: "m-0", text: `${active.label} will be added in a later release. Nothing is hidden or changed in the meantime.` }),
-      }),
-    );
   }
 
   function renderTabs() {

@@ -60,12 +60,46 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Some("--scan") => Some(scan(&args[1..])),
         Some("--list-startup") => Some(list_startup()),
         Some("--list-apps") => Some(list_apps()),
+        Some("--list-tasks") => Some(list_tasks()),
+        Some("--list-menu") => Some(list_menu()),
         Some("--help") | Some("-h") => {
             print("fluxCare\n  --list-rules\n  --scan [--rule <id>]... [--items <n>]\n");
             Some(0)
         }
         _ => None,
     }
+}
+
+fn list_tasks() -> i32 {
+    let mut out = String::new();
+    for t in crate::sys::startup_extras::list_tasks() {
+        let _ = writeln!(
+            out,
+            "{:<3} {:<34} {:<22} {}",
+            if t.enabled { "on" } else { "off" },
+            t.name,
+            t.when,
+            t.command
+        );
+    }
+    print(&out);
+    0
+}
+
+fn list_menu() -> i32 {
+    let mut out = String::new();
+    for m in crate::sys::startup_extras::list_menu() {
+        let _ = writeln!(
+            out,
+            "{:<3} {:<18} {:<40} {}",
+            if m.enabled { "on" } else { "off" },
+            m.scope,
+            m.name,
+            m.command
+        );
+    }
+    print(&out);
+    0
 }
 
 fn list_apps() -> i32 {

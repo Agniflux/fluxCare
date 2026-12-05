@@ -31,3 +31,34 @@ pub struct StartupChange {
     /// The state before the change; putting this back restores the original.
     pub was_enabled: bool,
 }
+
+/// A scheduled task that runs at sign-in or startup.
+#[derive(Debug, Clone, Serialize)]
+pub struct TaskEntry {
+    /// The task's path in Task Scheduler. Only ids from the current list are accepted back.
+    pub id: String,
+    pub name: String,
+    pub folder: Option<String>,
+    pub command: String,
+    pub publisher: Option<String>,
+    pub file_exists: Option<bool>,
+    /// "At sign-in", "At startup" or both.
+    pub when: String,
+    pub enabled: bool,
+}
+
+/// A context-menu add-on (a shell extension that adds items to right-click menus).
+#[derive(Debug, Clone, Serialize)]
+pub struct MenuEntry {
+    /// `scope|handler`. Only ids from the current list are accepted back.
+    pub id: String,
+    pub name: String,
+    pub clsid: String,
+    /// The add-on's library file.
+    pub command: String,
+    pub publisher: Option<String>,
+    pub file_exists: Option<bool>,
+    /// "Files", "Folders" or "Folder background".
+    pub scope: String,
+    pub enabled: bool,
+}

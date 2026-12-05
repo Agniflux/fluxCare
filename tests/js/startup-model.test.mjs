@@ -54,3 +54,35 @@ test("only the newest change per entry can be restored, and only if it still dif
   assert.deepEqual(got.map((x) => x.entry.id), ["a"]);
   assert.equal(changeText(changes[0]), "A turned off");
 });
+
+import { EXTRA_TABS, extraConfirm, filterExtra, restorableExtra } from "../../src/scripts/startup-model.js";
+
+test("extra tabs are no longer marked soon", () => {
+  assert.ok(TABS.every((t) => !t.soon));
+});
+
+test("extra tab filter matches name, company and where", () => {
+  const list = [
+    { name: "Updater", publisher: "Contoso", command: "a.exe", when: "At sign-in", enabled: true },
+    { name: "Share", publisher: null, command: "b.dll", scope: "Files", enabled: false },
+  ];
+  assert.equal(filterExtra(list, "contoso").length, 1);
+  assert.equal(filterExtra(list, "files").length, 1);
+  assert.equal(filterExtra(list, "", "off").length, 1);
+});
+
+test("extra tab wording says nothing is removed", () => {
+  assert.match(extraConfirm("tasks", { name: "X" }, false), /stays in Task Scheduler/);
+  assert.match(extraConfirm("context", { name: "X" }, false), /not uninstalled/);
+  assert.equal(EXTRA_TABS.tasks.idPrefix, "task|");
+});
+
+test("undo list uses the tab's own log entries only", () => {
+  const list = [{ id: "Mine", name: "Mine", enabled: false }];
+  const changes = [
+    { id: "task|Mine", name: "Mine", enabled: false, was_enabled: true, at_unix: 2 },
+    { id: "menu|Files|Mine", name: "Mine", enabled: false, was_enabled: true, at_unix: 1 },
+  ];
+  assert.equal(restorableExtra(changes, list, "task|").length, 1);
+  assert.equal(restorableExtra(changes, list, "menu|").length, 0);
+});

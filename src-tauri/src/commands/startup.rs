@@ -2,8 +2,8 @@ use std::io::Write;
 
 use crate::cleaner::history;
 use crate::error::AppError;
-use crate::models::startup::{StartupChange, StartupEntry};
-use crate::sys::startup;
+use crate::models::startup::{MenuEntry, StartupChange, StartupEntry, TaskEntry};
+use crate::sys::{startup, startup_extras};
 
 async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, AppError> + Send + 'static,
@@ -30,26 +30,13 @@ pub async fn set_startup_enabled(id: String, enabled: bool) -> Result<(), AppErr
         }
         let changed = startup::set_enabled(&id, enabled).map_err(AppError::InvalidInput)?;
         log::info!("startup entry {id} -> enabled={enabled}");
-        if let Some(dir) = history::default_dir() {
-            if std::fs::create_dir_all(&dir).is_ok() {
-                if let Ok(mut file) = std::fs::OpenOptions::new()
-                    .create(true)
-                    .append(true)
-                    .open(dir.join("startup-changes.log"))
-                {
-                    let _ = writeln!(
-                        file,
-                        "{}\t{}\t{}\t{}\tbefore={}\tid={}",
-                        unix_now(),
-                        changed.source,
-                        changed.name.replace(['\t', '\n', '\r'], " "),
-                        if enabled { "on" } else { "off" },
-                        changed.before,
-                        id.replace(['\t', '\n', '\r'], " ")
-                    );
-                }
-            }
-        }
+        log_change(
+            &changed.source,
+            &changed.name,
+            enabled,
+            &changed.before,
+            &id,
+        );
         Ok(())
     })
     .await
@@ -75,4 +62,89 @@ fn unix_now() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+fn log_change(source: &str, name: &str, enabled: bool, before: &str, id: &str) {
+    let Some(dir) = history::default_dir() else {
+        return;
+    };
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("startup-changes.log"))
+    {
+        let clean = |t: &str| t.replace(['\t', '\n', '\r'], " ");
+        let _ = writeln!(
+            file,
+            "{}\t{}\t{}\t{}\tbefore={}\tid={}",
+            unix_now(),
+            clean(source),
+            clean(name),
+            if enabled { "on" } else { "off" },
+            before,
+            clean(id)
+        );
+    }
+}
+
+/// Scheduled tasks that run at sign-in or startup (Windows' own tasks are left out). Read-only.
+#[tauri::command]
+pub async fn list_startup_tasks() -> Result<Vec<TaskEntry>, AppError> {
+    blocking(|| Ok(startup_extras::list_tasks())).await
+}
+
+/// Turns one scheduled task on or off with Windows' own Task Scheduler. Nothing is deleted.
+#[tauri::command]
+pub async fn set_startup_task_enabled(id: String, enabled: bool) -> Result<(), AppError> {
+    blocking(move || {
+        if id.is_empty() || id.len() > 400 {
+            return Err(AppError::InvalidInput("invalid task".into()));
+        }
+        let before =
+            startup_extras::set_task_enabled(&id, enabled).map_err(AppError::InvalidInput)?;
+        let name = id.rsplit('\\').next().unwrap_or(&id).to_string();
+        log::info!("scheduled task {id} -> enabled={enabled}");
+        log_change(
+            "Scheduled task",
+            &name,
+            enabled,
+            if before { "02" } else { "03" },
+            &format!("task|{id}"),
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// Context-menu add-ons for files, folders and the folder background. Read-only.
+#[tauri::command]
+pub async fn list_context_menu_items() -> Result<Vec<MenuEntry>, AppError> {
+    blocking(|| Ok(startup_extras::list_menu())).await
+}
+
+/// Turns one context-menu add-on on or off for the current user, using Windows'
+/// own blocked-extensions list. The add-on is not uninstalled.
+#[tauri::command]
+pub async fn set_context_menu_item_enabled(id: String, enabled: bool) -> Result<(), AppError> {
+    blocking(move || {
+        if id.is_empty() || id.len() > 400 {
+            return Err(AppError::InvalidInput("invalid item".into()));
+        }
+        let before =
+            startup_extras::set_menu_enabled(&id, enabled).map_err(AppError::InvalidInput)?;
+        let name = id.rsplit('|').next().unwrap_or(&id).to_string();
+        log::info!("context menu item {id} -> enabled={enabled}");
+        log_change(
+            "Context menu",
+            &name,
+            enabled,
+            if before { "02" } else { "03" },
+            &format!("menu|{id}"),
+        );
+        Ok(())
+    })
+    .await
 }

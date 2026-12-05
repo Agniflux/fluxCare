@@ -12,3 +12,4 @@ pub mod recycle;
 pub mod registry;
 pub mod services;
 pub mod startup;
+pub mod startup_extras;

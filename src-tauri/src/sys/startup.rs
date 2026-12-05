@@ -327,7 +327,7 @@ const ADMIN_NEEDED: &str =
 // ---- Publisher --------------------------------------------------------------
 
 /// The company name from a program's version information, if it has one.
-fn publisher_of(path: &Path) -> Option<String> {
+pub(crate) fn publisher_of(path: &Path) -> Option<String> {
     let file = HSTRING::from(path.as_os_str());
     // SAFETY: standard version-info calls; buffers are sized by the API.
     unsafe {
