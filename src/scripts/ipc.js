@@ -98,6 +98,14 @@ export function setServiceStartType(name, startType) {
 }
 
 /** Listens for scan and clean progress. Resolves to a function that stops listening. */
+export function listStartupEntries() {
+  return call("list_startup_entries");
+}
+
+export function setStartupEnabled(id, enabled) {
+  return call("set_startup_enabled", { id, enabled });
+}
+
 export async function onProgress(handler, globalObject = globalThis) {
   const listen = globalObject.__TAURI__?.event?.listen;
   if (!listen) return () => {};

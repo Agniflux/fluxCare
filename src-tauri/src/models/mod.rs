@@ -1,6 +1,7 @@
 pub mod clean;
 pub mod manage;
 pub mod scan;
+pub mod startup;
 pub mod system;
 
 use serde::Serialize;

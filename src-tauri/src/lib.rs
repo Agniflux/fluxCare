@@ -42,6 +42,8 @@ pub fn run() {
             commands::services::list_services,
             commands::services::control_service,
             commands::services::set_service_start_type,
+            commands::startup::list_startup_entries,
+            commands::startup::set_startup_enabled,
             commands::rules::list_rules,
             commands::rules::scan_rules,
             commands::rules::cancel_scan,

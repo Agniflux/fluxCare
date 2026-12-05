@@ -3,6 +3,7 @@
 //!
 //!   fluxcare --list-rules
 //!   fluxcare --scan [--rule <id>]... [--items <n>]
+//!   fluxcare --list-startup
 //!
 //! It only reads. Nothing is ever deleted from here.
 
@@ -57,12 +58,30 @@ pub fn try_run(args: &[String]) -> Option<i32> {
     match args.first().map(String::as_str) {
         Some("--list-rules") => Some(list_rules()),
         Some("--scan") => Some(scan(&args[1..])),
+        Some("--list-startup") => Some(list_startup()),
         Some("--help") | Some("-h") => {
             print("fluxCare\n  --list-rules\n  --scan [--rule <id>]... [--items <n>]\n");
             Some(0)
         }
         _ => None,
     }
+}
+
+fn list_startup() -> i32 {
+    let mut out = String::new();
+    for e in crate::sys::startup::list() {
+        let _ = writeln!(
+            out,
+            "{:<3} {:<32} {:<26} {}  [{}]",
+            if e.enabled { "on" } else { "off" },
+            e.name,
+            e.publisher.as_deref().unwrap_or("-"),
+            e.command,
+            e.source
+        );
+    }
+    print(&out);
+    0
 }
 
 fn list_rules() -> i32 {

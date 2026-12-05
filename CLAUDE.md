@@ -49,5 +49,5 @@ npm run build
 ```
 
 ## Roadmap status
-Phases 1 (Foundation), 2 (System Overview) and 2.5 (rules engine and safety layer, dry-run only) done. Phase 3 (Clean page: analyze, preview, confirm, remove) done. Phase 3.5 (Processes and Services) and Phase 4 (Privacy: browser cache, cookies, history) done. Next: owner to choose (Phase 5 Startup, or the rest of 3.5 and 4). Module labels in the UI are short (Clean, Privacy, Startup, Uninstall, Storage, Monitor, Repair). Never install, change or remove Microsoft PC Manager without asking the owner. See `docs/architecture.md`, `docs/feature-matrix.md` and `docs/design-brief.md`.
+Phases 1 (Foundation), 2 (System Overview) and 2.5 (rules engine and safety layer, dry-run only) done. Phase 3 (Clean page: analyze, preview, confirm, remove) done. Phase 3.5 (Processes and Services) and Phase 4 (Privacy: browser cache, cookies, history) done. Phase 5 (Startup apps) done. Next: owner to choose (Phase 6 Uninstall, scheduled tasks and context menu for Startup, or the rest of 3.5 and 4). Module labels in the UI are short (Clean, Privacy, Startup, Uninstall, Storage, Monitor, Repair). Never install, change or remove Microsoft PC Manager without asking the owner. See `docs/architecture.md`, `docs/feature-matrix.md` and `docs/design-brief.md`.
 

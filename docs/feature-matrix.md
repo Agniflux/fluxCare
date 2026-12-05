@@ -24,7 +24,7 @@ Where each planned feature comes from, where it lives in fluxCare, and how risky
 | 10 | Duplicate finder: all drives or chosen folders; duplicate and hidden files | Shot | CareStorage | 7 | planned | Size, then partial hash, then full hash. Read-only scan; review; keep-one rule; Recycle Bin only; protected paths. |
 | 11 | Cloud drive cleaner | Shot (menu only) | CareStorage | n/a | declined (owner, 2026-12-06) | Skipped by the owner. |
 | 12 | Active, sleeping and excluded apps with impact High, Medium, Low; sleep, activate, activate all | Shot | CareMonitor | later | declined (owner, 2026-12-06) | Skipped by the owner. No sleep, activate or app blocking. |
-| 13 | Startup apps: name, publisher, path, on/off | Shot | CareStartup | 5 | planned | Back up original state before each change; restore. |
+| 13 | Startup apps: name, publisher, path, on/off | Shot | CareStartup | 5 | done | Run keys (user, all users, 32-bit) and Startup folders; on/off uses Windows' own StartupApproved switch, so nothing is deleted and switching back restores it; each change logged with the previous value. All-users entries need administrator rights. |
 | 14 | Scheduled tasks list with enable/disable | Shot | CareStartup | 5 | planned | Warn on system-critical tasks. Needs admin for some. |
 | 15 | Context menu entries by type (Directory, Desktop background, File) with enable/disable | Shot | CareStartup | 5 | planned | Reversible toggles with backup. |
 | 16 | Windows services list: name, publisher, startup type toggle | Shot | CareStartup | 5 | planned | Admin required; warn and block known critical services. |
@@ -105,7 +105,7 @@ Source: the Microsoft PC Manager app. This is a feature reference only: fluxCare
 | 71 | Deep cleanup (Windows Update leftovers, old installers, recycle bin, thumbnails) | Clean | partly done | Rules for thumbnails, update downloads exist; more rules planned. |
 | 72 | Storage Manage: large files, big apps, folder sizes | Storage | planned (Phase 7) | |
 | 73 | Process management: list and end tasks | Processes | planned | See row 60 to 63. |
-| 74 | Startup apps: turn entries on or off | Startup | planned (Phase 5) | |
+| 74 | Startup apps: turn entries on or off | Startup | done (Phase 5, apps only) | |
 | 75 | Health check: summary of issues | Overview | planned | Combined, honest summary; no fear wording. |
 | 76 | Browser protection (reset homepage and search) | Privacy | needs decision | Only a read-only check of browser settings is proposed. |
 | 77 | Pop-up management | n/a | declined | Intrudes on other apps and is outside fluxCare's scope. |
