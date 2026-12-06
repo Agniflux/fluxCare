@@ -46,7 +46,7 @@ import {
 // confirmation. The page never supplies a program or an argument.
 
 export async function renderRepair() {
-  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px]" }, [
+  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px]" }, [
     pageHeader("Repair", "Windows' own maintenance tools. Each one starts only when you press its button."),
   ]);
 

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-update-software"
+description = "Enables the update_software command without any pre-configured scope."
+commands.allow = ["update_software"]
+
+[[permission]]
+identifier = "deny-update-software"
+description = "Denies the update_software command without any pre-configured scope."
+commands.deny = ["update_software"]

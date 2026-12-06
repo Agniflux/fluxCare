@@ -64,6 +64,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Some("--list-menu") => Some(list_menu()),
         Some("--perf") => Some(perf()),
         Some("--scan-registry") => Some(scan_registry()),
+        Some("--list-updates") => Some(list_updates()),
         Some("--list-credentials") => Some(list_credentials()),
         Some("--storage") => Some(storage_report(args.get(1).map(String::as_str))),
         Some("--help") | Some("-h") => {
@@ -155,6 +156,23 @@ fn list_credentials() -> i32 {
     let mut out = String::new();
     for c in crate::sys::clearing::list_credentials() {
         let _ = writeln!(out, "{:<22} {}", c.kind, c.target);
+    }
+    print(&out);
+    0
+}
+
+/// Read-only: apps winget says have a newer version.
+fn list_updates() -> i32 {
+    let mut out = String::new();
+    match crate::sys::software_update::list_upgrades() {
+        Ok(items) => {
+            for u in items {
+                let _ = writeln!(out, "{:<40} {:<12} -> {}", u.name, u.version, u.available);
+            }
+        }
+        Err(e) => {
+            let _ = writeln!(out, "{e}");
+        }
     }
     print(&out);
     0

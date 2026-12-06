@@ -42,7 +42,7 @@ const MODE_TEXT = {
 };
 
 export async function renderPrivacy() {
-  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px] min-h-full [&>header]:mb-2" }, [
+  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px] min-h-full [&>header]:mb-2" }, [
     pageHeader("Privacy", "Remove browser cache, cookies and history. Passwords, bookmarks and extensions are never touched."),
   ]);
 
@@ -106,8 +106,8 @@ export async function renderPrivacy() {
 
   const actionBar = el(
     "div",
-    { class: "sticky -bottom-8 max-[960px]:-bottom-6 z-10 -mx-8 -mb-8 max-[960px]:-mx-6 max-[960px]:-mb-6 mt-auto px-8 max-[960px]:px-6 py-3 bg-page border-t border-default" },
-    el("div", { class: "flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-w-[1000px]" }, [
+    { class: "sticky -bottom-6 min-[960px]:-bottom-8 z-10 -mx-6 -mb-6 min-[960px]:-mx-8 min-[960px]:-mb-8 mt-auto px-6 min-[960px]:px-8 py-3 bg-page border-t border-default" },
+    el("div", { class: "flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px]" }, [
       el("div", { class: "mr-auto flex flex-col" }, [summary, status]),
       analyzeButton,
       cleanButton,

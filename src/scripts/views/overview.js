@@ -138,7 +138,7 @@ function liveCards(snapshot) {
 }
 
 export async function renderOverview() {
-  const root = el("div", { class: "flex flex-col gap-6 max-w-[880px]" }, [
+  const root = el("div", { class: "flex flex-col gap-6 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px]" }, [
     pageHeader("Overview", "Readings from this PC. Nothing here is sample data."),
   ]);
 

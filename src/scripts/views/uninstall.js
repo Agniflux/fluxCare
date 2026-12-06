@@ -45,7 +45,7 @@ const ICON_BUTTON =
   "inline-flex items-center justify-center size-8 shrink-0 rounded-md text-heading cursor-pointer hover:bg-nav-hover disabled:opacity-55 disabled:cursor-not-allowed";
 
 export async function renderUninstall() {
-  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px]" }, [
+  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px]" }, [
     pageHeader("Uninstall", "Installed programs. fluxCare opens each program's own uninstaller, then helps you review what it left behind."),
   ]);
 

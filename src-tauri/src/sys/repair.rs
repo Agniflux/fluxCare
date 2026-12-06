@@ -278,7 +278,7 @@ pub fn run(
     run_process(&program, &args, cancel, on_line)
 }
 
-fn run_process(
+pub(crate) fn run_process(
     program: &std::path::Path,
     args: &[String],
     cancel: &AtomicBool,

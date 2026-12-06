@@ -16,5 +16,6 @@ pub mod registry;
 pub mod registry_clean;
 pub mod repair;
 pub mod services;
+pub mod software_update;
 pub mod startup;
 pub mod startup_extras;

@@ -44,7 +44,7 @@ const COLUMNS = [
 ];
 
 export async function renderProcesses() {
-  const root = el("div", { class: "flex flex-col gap-3 max-w-[1000px] [&>header]:mb-3" }, [
+  const root = el("div", { class: "flex flex-col gap-3 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px] [&>header]:mb-3" }, [
     pageHeader("Processes", "Programs and background tasks running now. Readings are live; nothing here is sample data."),
   ]);
 

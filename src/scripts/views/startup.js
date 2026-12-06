@@ -43,7 +43,7 @@ function createSwitch({ checked, label, disabled, onToggle }) {
 }
 
 export async function renderStartup() {
-  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px]" }, [
+  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px]" }, [
     pageHeader("Startup", "Programs that start with Windows. Turning one off does not remove it, and you can turn it back on here."),
   ]);
 

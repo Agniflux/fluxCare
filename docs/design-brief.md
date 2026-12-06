@@ -111,6 +111,8 @@ Rules:
 - Motion: none by default. Respect `prefers-reduced-motion`.
 
 ## 8. Layout and navigation
+- Responsive CSS is mobile first: base classes describe the smallest window; `min-[720px]:` and `min-[960px]:` add wider layouts. Desktop-first `max-[...]` variants are not used (`npm run build` rejects them). The window's minimum is 860 x 560, so layouts must also hold up below that, for example when Windows scales text.
+- Large screens: data pages are 1000 px wide, 1280 px from 1440 px, 1600 px from 1920 px (Clean: 1200 / 1400 / 1600). Reading pages (Settings, not-built pages) stay at 880 px. fluxCare opens at 1100 x 720 in the desktop layout, or maximized when the screen's work area is smaller than that (`src-tauri/src/window.rs`).
 - Window: 1100 x 720 default, 860 x 560 minimum. Sidebar 248 px (208 px below 960 px wide) plus content, max content width 880 px, wider for data tables.
 - Sidebar: logo panel, grouped navigation, one-line footer with the tagline. Active item uses `--nav-active-bg`; `aria-current="page"`.
 - Current navigation: Overview, Clean, Privacy, Startup, Uninstall, Storage, Monitor, Processes, Services, Repair, Settings. The list has no badges (UI mockups, 2026-12-06); a module not built yet opens an honest "Not available yet" page and shows no sample data.

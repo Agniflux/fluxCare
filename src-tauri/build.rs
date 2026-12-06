@@ -16,6 +16,8 @@ const COMMANDS: &[&str] = &[
     "storage_duplicates",
     "cancel_storage_scan",
     "remove_storage_files",
+    "list_software_updates",
+    "update_software",
     "scan_registry",
     "clean_registry",
     "list_registry_backups",

@@ -39,7 +39,16 @@ for (const file of files.filter((f) => [".js", ".css", ".html"].includes(extname
   }
 }
 
-// 3. Relative ES module imports must resolve.
+// 3. Responsive classes are mobile first: base classes are for the smallest
+//    window and min-[...] variants add wider layouts. max-[...] variants are not used.
+for (const file of files.filter((f) => [".js", ".html"].includes(extname(f)))) {
+  const text = readFileSync(file, "utf8");
+  for (const match of text.matchAll(/\bmax-(?:sm|md|lg|xl|2xl|\[[^\]]+\]):[\w[\]\-/.%()]+/g)) {
+    problems.push(`${rel(file)} uses desktop-first class ${match[0]}; write the narrow style as the base and add min-[...]: for wider windows`);
+  }
+}
+
+// 4. Relative ES module imports must resolve.
 for (const file of files.filter((f) => extname(f) === ".js")) {
   const text = readFileSync(file, "utf8");
   for (const match of text.matchAll(/(?:from|import)\s*["'](\.{1,2}\/[^"']+)["']/g)) {
@@ -47,7 +56,7 @@ for (const file of files.filter((f) => extname(f) === ".js")) {
   }
 }
 
-// 4. Files referenced from index.html must exist.
+// 5. Files referenced from index.html must exist.
 if (existsSync(indexPath)) {
   const html = readFileSync(indexPath, "utf8");
   for (const match of html.matchAll(/(?:src|href)="((?!#|https?:)[^"]+)"/g)) {

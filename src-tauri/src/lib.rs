@@ -11,6 +11,7 @@ pub mod rules;
 pub mod safety;
 pub mod storage;
 pub mod sys;
+pub mod window;
 pub mod wipe;
 
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
@@ -63,6 +64,8 @@ pub fn run() {
             commands::apps::uninstall_app,
             commands::apps::find_leftovers,
             commands::apps::remove_leftovers,
+            commands::update::list_software_updates,
+            commands::update::update_software,
             commands::registry::scan_registry,
             commands::registry::clean_registry,
             commands::registry::list_registry_backups,
@@ -92,12 +95,13 @@ pub fn run() {
             commands::storage::cancel_storage_scan,
             commands::storage::remove_storage_files,
         ])
-        .setup(|_app| {
+        .setup(|app| {
             log::info!(
                 "{} {} started",
                 models::PRODUCT_NAME,
                 env!("CARGO_PKG_VERSION")
             );
+            window::fit_main_window(app);
             Ok(())
         })
         .run(tauri::generate_context!())

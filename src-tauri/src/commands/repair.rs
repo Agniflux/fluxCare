@@ -26,9 +26,23 @@ impl RepairState {
     pub fn new() -> Self {
         Self::default()
     }
+
+    /// Marks a tool as running and clears an old stop request. `None` if one
+    /// is already running. The guard marks it finished when dropped.
+    pub fn begin(&self) -> Option<RunningGuard> {
+        if self.running.swap(true, Ordering::SeqCst) {
+            return None;
+        }
+        self.cancel.store(false, Ordering::SeqCst);
+        Some(RunningGuard(self.running.clone()))
+    }
+
+    pub fn cancel_flag(&self) -> Arc<AtomicBool> {
+        self.cancel.clone()
+    }
 }
 
-struct RunningGuard(Arc<AtomicBool>);
+pub struct RunningGuard(Arc<AtomicBool>);
 
 impl Drop for RunningGuard {
     fn drop(&mut self) {

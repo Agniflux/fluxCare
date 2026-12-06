@@ -51,7 +51,7 @@ function statusCell(state) {
 }
 
 export async function renderServices() {
-  const root = el("div", { class: "flex flex-col gap-3 max-w-[1000px] [&>header]:mb-3" }, [
+  const root = el("div", { class: "flex flex-col gap-3 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px] [&>header]:mb-3" }, [
     pageHeader("Services", "Windows services and their settings. Changing one needs administrator rights and your confirmation."),
   ]);
 
@@ -188,7 +188,7 @@ export async function renderServices() {
               createButton({ label: "Stop", variant: "secondary", iconName: "square", disabled: disabled(can.stop), onClick: () => act(s, "stop") }),
               createButton({ label: "Restart", variant: "secondary", iconName: "rotate-ccw", disabled: disabled(can.restart), onClick: () => act(s, "restart") }),
             ]),
-            el("span", { class: "h-7 w-px bg-default max-[720px]:hidden", "aria-hidden": "true" }),
+            el("span", { class: "hidden min-[720px]:block h-7 w-px bg-default", "aria-hidden": "true" }),
             el("div", { class: "flex flex-wrap items-center gap-2" }, [
               el("label", { for: "service-start-type", class: "text-cell text-heading", text: "Start type" }),
               typeField.element,

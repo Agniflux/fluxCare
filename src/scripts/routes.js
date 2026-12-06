@@ -26,6 +26,8 @@ export const ROUTES = [
     summary: "See Windows services, and start, stop or change them with your confirmation." },
   { id: "repair", label: "Repair", icon: "wrench", available: true,
     summary: "Run Windows maintenance tools such as SFC and DISM, only after you approve them." },
+  { id: "update", label: "Update", icon: "refresh-cw", available: true,
+    summary: "See which apps have a newer version and update the ones you choose." },
   { id: "settings", label: "Settings", icon: "settings", available: true },
 ];
 

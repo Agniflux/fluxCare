@@ -204,6 +204,16 @@ export function removeLeftovers(name, installLocation, paths) {
   return call("remove_leftovers", { name, installLocation: installLocation ?? null, paths });
 }
 
+/** Apps with a newer version, from Windows' package manager (winget). Needs the network; nothing is installed. */
+export function listSoftwareUpdates() {
+  return call("list_software_updates");
+}
+
+/** Updates one app from that list. */
+export function updateSoftware(id) {
+  return call("update_software", { id });
+}
+
 /** Registry entries that point at missing files, for the chosen checks. Read-only. */
 export function scanRegistry(checks) {
   return call("scan_registry", { checks });

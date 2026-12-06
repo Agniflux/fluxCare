@@ -136,7 +136,7 @@ export function createRegistryPanel() {
 
   const panel = el("div", { class: "flex flex-col gap-4" }, [
     notice,
-    el("div", { class: "grid grid-cols-[280px_minmax(0,1fr)] max-[960px]:grid-cols-1 gap-4 items-start" }, [
+    el("div", { class: "grid grid-cols-1 min-[960px]:grid-cols-[280px_minmax(0,1fr)] min-[1440px]:grid-cols-[320px_minmax(0,1fr)] gap-4 items-start" }, [
       el("section", { class: "flex flex-col bg-tint border border-default rounded-md overflow-hidden", "aria-label": "Registry checks" }, tree),
       el("div", { class: "flex flex-col gap-4 min-w-0" }, [explainer, backups]),
     ]),
@@ -144,8 +144,8 @@ export function createRegistryPanel() {
 
   const actionBar = el(
     "div",
-    { class: "sticky -bottom-8 max-[960px]:-bottom-6 z-10 -mx-8 -mb-8 max-[960px]:-mx-6 max-[960px]:-mb-6 mt-auto px-8 max-[960px]:px-6 py-3 bg-page border-t border-default" },
-    el("div", { class: "flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-w-[1200px]" }, [
+    { class: "sticky -bottom-6 min-[960px]:-bottom-8 z-10 -mx-6 -mb-6 min-[960px]:-mx-8 min-[960px]:-mb-8 mt-auto px-6 min-[960px]:px-8 py-3 bg-page border-t border-default" },
+    el("div", { class: "flex flex-wrap items-center justify-end gap-x-4 gap-y-2 max-w-[1200px] min-[1440px]:max-w-[1400px] min-[1920px]:max-w-[1600px]" }, [
       el("div", { class: "mr-auto flex flex-col" }, [summary, status]),
       analyzeButton,
       cleanButton,

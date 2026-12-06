@@ -15,7 +15,7 @@ function buildNav() {
         // Flowbite sidebar item. "nav-item" is a hook for markActive, not a style.
         // Modules not built yet open a page that says so; the list itself stays plain.
         class:
-          "nav-item flex items-center gap-3 min-h-10 max-[960px]:min-h-8 px-3 py-2 max-[960px]:py-[5px] rounded-md text-cell text-heading no-underline hover:bg-nav-hover aria-[current=page]:bg-nav-active aria-[current=page]:text-on-nav-active",
+          "nav-item flex items-center gap-3 min-h-8 min-[960px]:min-h-10 px-3 py-[5px] min-[960px]:py-2 rounded-md text-cell text-heading no-underline hover:bg-nav-hover aria-[current=page]:bg-nav-active aria-[current=page]:text-on-nav-active",
         href: hashForRoute(route.id),
         "data-route": route.id,
       }, [

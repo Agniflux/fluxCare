@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-software-updates"
+description = "Enables the list_software_updates command without any pre-configured scope."
+commands.allow = ["list_software_updates"]
+
+[[permission]]
+identifier = "deny-list-software-updates"
+description = "Denies the list_software_updates command without any pre-configured scope."
+commands.deny = ["list_software_updates"]

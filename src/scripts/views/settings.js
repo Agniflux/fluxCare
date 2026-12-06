@@ -16,7 +16,7 @@ const DOT =
 export async function renderSettings() {
   const current = loadPreference(window.localStorage);
 
-  const cards = el("div", { class: "grid grid-cols-3 max-[720px]:grid-cols-1 gap-3" });
+  const cards = el("div", { class: "grid grid-cols-1 min-[720px]:grid-cols-3 gap-3" });
   const group = el("fieldset", { class: "flex flex-col border-0 m-0 p-0" }, [
     el("legend", { class: "p-0 mb-3 text-heading", text: "Theme" }),
     cards,

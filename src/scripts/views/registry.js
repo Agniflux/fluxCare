@@ -36,7 +36,7 @@ function formatWhen(unixText) {
 }
 
 export async function renderRegistry() {
-  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px]" }, [
+  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px]" }, [
     pageHeader("Registry", "Find registry entries that point at files that no longer exist. Nothing is changed until you approve it, and a backup is made first."),
   ]);
 

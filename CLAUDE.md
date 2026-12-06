@@ -9,7 +9,7 @@ Read this whole file before doing any work.
 ## Stack (mandatory)
 - Backend: Rust stable, Tauri 2, `windows-rs` for Windows APIs (from Phase 2).
 - Frontend: HTML5, vanilla JavaScript (ES modules), Tailwind CSS 4 with Flowbite (owner-approved 2026-12-05). Lucide icons and the Katagami fonts are bundled locally.
-- Styling: utility classes following Flowbite component patterns. Source stylesheet `styles/app.css` (tokens, Flowbite plugin); Tailwind builds it into `src/styles/app.css` (`npm run css`, git-ignored). Flowbite's JavaScript is not loaded; use native elements (`<dialog>`, radios) for behaviour.
+- Styling: mobile-first utility classes (base = smallest window, `min-[...]:` for wider; no `max-[...]:`) following Flowbite component patterns. Source stylesheet `styles/app.css` (tokens, Flowbite plugin); Tailwind builds it into `src/styles/app.css` (`npm run css`, git-ignored). Flowbite's JavaScript is not loaded; use native elements (`<dialog>`, radios) for behaviour.
 - Forbidden: React, TypeScript, Vue, Angular, Next.js, Svelte, SolidJS, egui, eframe. No frontend framework without explicit owner approval.
 - Node is for dev tooling only (ESLint, Tauri CLI, Tailwind CLI, asset vendoring). No bundler: JS modules ship as-is.
 

@@ -42,7 +42,7 @@ import {
 // after a preview and a confirmation.
 
 export async function renderStorage() {
-  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px]" }, [
+  const root = el("div", { class: "flex flex-col gap-4 max-w-[1000px] min-[1440px]:max-w-[1280px] min-[1920px]:max-w-[1600px]" }, [
     pageHeader("Storage", "See where disk space goes. Scanning only reads; nothing is removed unless you choose files and confirm."),
   ]);
 

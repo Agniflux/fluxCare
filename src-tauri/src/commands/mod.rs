@@ -8,3 +8,4 @@ pub mod services;
 pub mod startup;
 pub mod storage;
 pub mod system;
+pub mod update;
