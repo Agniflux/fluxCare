@@ -64,6 +64,7 @@ pub fn run() {
             commands::apps::uninstall_app,
             commands::apps::find_leftovers,
             commands::apps::remove_leftovers,
+            commands::drivers::list_drivers,
             commands::update::list_software_updates,
             commands::update::update_software,
             commands::registry::scan_registry,

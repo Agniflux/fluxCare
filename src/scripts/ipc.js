@@ -209,6 +209,11 @@ export function listSoftwareUpdates() {
   return call("list_software_updates");
 }
 
+/** Installed device drivers (name, class, maker, version, date). Read-only. */
+export function listDrivers() {
+  return call("list_drivers");
+}
+
 /** Updates one app from that list. */
 export function updateSoftware(id) {
   return call("update_software", { id });

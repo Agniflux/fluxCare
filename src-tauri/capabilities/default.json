@@ -25,6 +25,7 @@
     "allow-list-processes",
     "allow-end-process",
     "allow-open-windows-tool",
+    "allow-list-drivers",
     "allow-list-software-updates",
     "allow-update-software",
     "allow-scan-registry",

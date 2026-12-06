@@ -5,6 +5,7 @@ pub mod apps;
 pub mod clearing;
 pub mod cpu;
 pub mod disks;
+pub mod drivers;
 pub mod known_folders;
 pub mod memory;
 pub mod os;

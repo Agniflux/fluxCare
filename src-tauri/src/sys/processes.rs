@@ -391,6 +391,7 @@ pub fn open_windows_tool(tool: &str) -> Result<(), String> {
         "services" => "services.msc",
         "event_viewer" => "eventvwr.msc",
         "windows_update" => "ms-settings:windowsupdate",
+        "device_manager" => "devmgmt.msc",
         _ => return Err("That tool is not available.".into()),
     };
     // SAFETY: plain ShellExecuteW call with owned strings that outlive it.

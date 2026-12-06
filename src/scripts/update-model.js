@@ -30,3 +30,21 @@ export function sourceLabel(source) {
   if (source === "winget") return "winget";
   return source || "unknown";
 }
+
+/** Installed drivers filtered by name, class, maker or version, grouped by device class. */
+export function groupDrivers(drivers, query) {
+  const q = (query ?? "").trim().toLowerCase();
+  const list = q ? drivers.filter((d) => `${d.name} ${d.class} ${d.provider ?? ""} ${d.version}`.toLowerCase().includes(q)) : drivers;
+  const groups = new Map();
+  for (const d of list) {
+    if (!groups.has(d.class)) groups.set(d.class, []);
+    groups.get(d.class).push(d);
+  }
+  return [...groups.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base" }))
+    .map(([className, items]) => ({ className, items }));
+}
+
+export function driverCountText(n) {
+  return `${n.toLocaleString("en-US")} ${n === 1 ? "driver" : "drivers"} installed.`;
+}

@@ -1,6 +1,6 @@
 import { confirmDialog, createBadge, createButton, createCard, createNotice, createSearch, el, emptyState, infoCaption, pageHeader, toast } from "../components.js";
-import { cancelRepair, listSoftwareUpdates, onProgress, updateSoftware } from "../ipc.js";
-import { filterUpdates, sourceLabel, updateCountText, updateOutcome } from "../update-model.js";
+import { cancelRepair, listDrivers, listSoftwareUpdates, onProgress, openWindowsTool, updateSoftware } from "../ipc.js";
+import { driverCountText, filterUpdates, groupDrivers, sourceLabel, updateCountText, updateOutcome } from "../update-model.js";
 
 // Update page: apps with a newer version, found by Windows' own package manager
 // (winget). Nothing is checked until the user presses Check, and nothing is
@@ -95,9 +95,9 @@ export async function renderUpdate() {
     list.replaceChildren(
       el("p", { class: "m-0 text-body-subtle", text: updateCountText(state.items.length) }),
       el("ul", { class: "m-0 p-0 list-none border border-default rounded-md bg-page" },
-        shown.map((u) => el("li", { class: "flex items-center justify-between gap-4 px-3 py-2 border-t border-default first:border-t-0" }, [
+        shown.map((u) => el("li", { class: "flex flex-col gap-2 min-[560px]:flex-row min-[560px]:items-center min-[560px]:justify-between min-[560px]:gap-4 px-3 py-2 border-t border-default first:border-t-0" }, [
           el("div", { class: "flex flex-col min-w-0" }, [
-            el("span", { class: "text-heading truncate", text: u.name, title: u.id }),
+            el("span", { class: "text-heading break-words min-[560px]:truncate", text: u.name, title: u.id }),
             el("span", { class: "text-caption text-body-subtle", text: `${u.version} → ${u.available}` }),
           ]),
           el("div", { class: "flex items-center gap-3 shrink-0" }, [
@@ -108,10 +108,67 @@ export async function renderUpdate() {
     );
   }
 
+  // Drivers: a read-only list. Updates are left to Windows Update and the maker.
+  const driverState = { list: null, query: "" };
+  const driverBody = el("div", { class: "flex flex-col gap-2" });
+  const driverSearch = createSearch({ label: "Search drivers", placeholder: "Search drivers" });
+  driverSearch.input.addEventListener("input", () => {
+    driverState.query = driverSearch.input.value;
+    renderDrivers();
+  });
+  async function showDrivers() {
+    try {
+      driverState.list = await listDrivers();
+      renderDrivers();
+    } catch (error) {
+      toast(error?.message ?? "The drivers could not be listed.", "error");
+    }
+  }
+  function openTool(tool) {
+    openWindowsTool(tool).catch((error) => toast(error?.message ?? "Windows could not open that.", "error"));
+  }
+  function renderDrivers() {
+    if (!driverState.list) {
+      driverBody.replaceChildren();
+      return;
+    }
+    const groups = groupDrivers(driverState.list, driverState.query);
+    driverBody.replaceChildren(
+      ...[
+        el("div", { class: "flex flex-wrap items-center gap-3" }, [
+          el("p", { class: "m-0 text-body-subtle", text: driverCountText(driverState.list.length) }),
+          driverSearch.element,
+        ]),
+        ...groups.map((g) =>
+          el("div", { class: "flex flex-col gap-1" }, [
+            el("h3", { class: "text-heading m-0", text: `${g.className} (${g.items.length})` }),
+            el("ul", { class: "m-0 p-0 list-none border border-default rounded-md bg-page" },
+              g.items.map((d) => el("li", { class: "flex flex-col px-3 py-2 border-t border-default first:border-t-0" }, [
+                el("span", { class: "text-heading break-words", text: d.name }),
+                el("span", { class: "text-caption text-body-subtle", text: `${d.provider ?? "Unknown maker"} · version ${d.version}${d.date ? ` · ${d.date}` : ""}` }),
+              ]))),
+          ])),
+      ],
+    );
+  }
+  const driversCard = createCard({
+    title: "Drivers",
+    children: [
+      el("p", { class: "m-0 text-body-subtle", text: "Lists the drivers Windows has loaded for your devices. fluxCare never installs, replaces or removes a driver: new versions come from Windows Update or the device maker." }),
+      el("div", { class: "flex flex-wrap items-center gap-3" }, [
+        createButton({ label: "Show installed drivers", iconName: "search", onClick: showDrivers }),
+        createButton({ label: "Open Windows Update", variant: "secondary", iconName: "external-link", onClick: () => openTool("windows_update") }),
+        createButton({ label: "Open Device Manager", variant: "secondary", iconName: "external-link", onClick: () => openTool("device_manager") }),
+      ]),
+      driverBody,
+    ],
+  });
+
   root.append(
     createNotice({ title: "Nothing is checked until you press the button", message: "fluxCare itself makes no network connection. Windows' package manager does, only for the check and for the app you choose." }),
     createCard({ title: "App updates", children: [controls, status, list] }),
-    infoCaption("Updates run with your normal rights. An app that needs administrator rights will ask Windows for them. Driver updates are not offered; Windows Update handles those."),
+    driversCard,
+    infoCaption("Updates run with your normal rights. An app that needs administrator rights will ask Windows for them. Drivers are only listed: Windows Update handles driver updates."),
   );
   renderControls();
   return root;

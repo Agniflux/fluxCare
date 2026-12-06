@@ -1,5 +1,6 @@
 pub mod app;
 pub mod apps;
+pub mod drivers;
 pub mod processes;
 pub mod registry;
 pub mod repair;

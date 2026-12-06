@@ -65,6 +65,7 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Some("--perf") => Some(perf()),
         Some("--scan-registry") => Some(scan_registry()),
         Some("--list-updates") => Some(list_updates()),
+        Some("--list-drivers") => Some(list_drivers()),
         Some("--list-credentials") => Some(list_credentials()),
         Some("--storage") => Some(storage_report(args.get(1).map(String::as_str))),
         Some("--help") | Some("-h") => {
@@ -173,6 +174,23 @@ fn list_updates() -> i32 {
         Err(e) => {
             let _ = writeln!(out, "{e}");
         }
+    }
+    print(&out);
+    0
+}
+
+/// Read-only: installed drivers.
+fn list_drivers() -> i32 {
+    let mut out = String::new();
+    for d in crate::sys::drivers::list_drivers() {
+        let _ = writeln!(
+            out,
+            "{:<14} {:<44} {:<16} {}",
+            d.class,
+            d.name,
+            d.version,
+            d.date.as_deref().unwrap_or("-")
+        );
     }
     print(&out);
     0
