@@ -21,10 +21,13 @@ export async function renderUpdate() {
   });
 
   function renderControls() {
+    // replaceChildren() would print a null argument as the text "null", so drop empty slots.
     controls.replaceChildren(
-      createButton({ label: state.items ? "Check again" : "Check for updates", iconName: "refresh-cw", disabled: state.busy, onClick: check }),
-      state.running ? createButton({ label: "Stop", variant: "secondary", iconName: "x", onClick: () => cancelRepair() }) : null,
-      state.items?.length ? search.element : null,
+      ...[
+        createButton({ label: state.items ? "Check again" : "Check for updates", iconName: "refresh-cw", disabled: state.busy, onClick: check }),
+        state.running ? createButton({ label: "Stop", variant: "secondary", iconName: "x", onClick: () => cancelRepair() }) : null,
+        state.items?.length ? search.element : null,
+      ].filter(Boolean),
     );
   }
 

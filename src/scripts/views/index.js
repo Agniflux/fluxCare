@@ -4,7 +4,6 @@ import { renderOverview } from "./overview.js";
 import { renderPrivacy } from "./privacy.js";
 import { renderProcesses } from "./processes.js";
 import { renderUpdate } from "./update.js";
-import { renderRegistry } from "./registry.js";
 import { renderRepair } from "./repair.js";
 import { renderPlaceholder } from "./placeholder.js";
 import { renderUninstall } from "./uninstall.js";
@@ -25,7 +24,6 @@ export function renderView(route) {
   if (route.id === "startup") return renderStartup();
   if (route.id === "services") return renderServices();
   if (route.id === "update") return renderUpdate();
-  if (route.id === "registry") return renderRegistry();
   if (route.id === "repair") return renderRepair();
   if (route.id === "settings") return renderSettings();
   return renderPlaceholder(route);

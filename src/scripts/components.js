@@ -362,14 +362,17 @@ export function formDialog({ title, message, content, confirmLabel = "Apply", is
       dialog.remove();
       resolve(result);
     };
+    // A missing message must not become the text "null": append() stringifies null.
     dialog.append(
-      el("h2", { id: "dialog-title", class: "text-section mb-2", text: title }),
-      message ? el("p", { class: "mb-3", text: message }) : null,
-      content,
-      el("div", { class: "flex justify-end gap-2 mt-6" }, [
-        createButton({ label: "Cancel", variant: "secondary", onClick: () => finish(false) }),
-        createButton({ label: confirmLabel, onClick: () => { if (isValid()) finish(true); } }),
-      ]),
+      ...[
+        el("h2", { id: "dialog-title", class: "text-section mb-2", text: title }),
+        message ? el("p", { class: "mb-3", text: message }) : null,
+        content,
+        el("div", { class: "flex justify-end gap-2 mt-6" }, [
+          createButton({ label: "Cancel", variant: "secondary", onClick: () => finish(false) }),
+          createButton({ label: confirmLabel, onClick: () => { if (isValid()) finish(true); } }),
+        ]),
+      ].filter(Boolean),
     );
     dialog.addEventListener("cancel", (event) => {
       event.preventDefault();

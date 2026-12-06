@@ -10,8 +10,6 @@ export const ROUTES = [
     summary: "Find temporary files and caches, preview exactly what would be removed, and clean only what you approve." },
   { id: "privacy", label: "Privacy", icon: "eye-off", available: true,
     summary: "Review browser cache, cookies and history separately, with a detailed preview for every action." },
-  { id: "registry", label: "Registry", icon: "database", available: true,
-    summary: "Find registry entries that point at missing files, back them up, and remove only what you approve." },
   { id: "startup", label: "Startup", icon: "rocket", available: true,
     summary: "See what starts with Windows, turn entries off or on, and restore the original settings." },
   { id: "uninstall", label: "Uninstall", icon: "package-x", available: true,
