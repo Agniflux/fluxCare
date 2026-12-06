@@ -133,10 +133,18 @@ pub fn tasks_from(text: &str) -> Vec<TaskEntry> {
     out
 }
 
+/// Windows' own tool by full path, so a same-named program elsewhere is never run.
+fn schtasks_exe() -> std::path::PathBuf {
+    let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+    std::path::PathBuf::from(root)
+        .join("System32")
+        .join("schtasks.exe")
+}
+
 /// Tasks that start at sign-in or startup, read through Windows' own Task
 /// Scheduler (works without administrator rights for the tasks you can see).
 pub fn list_tasks() -> Vec<TaskEntry> {
-    let Ok(output) = std::process::Command::new("schtasks")
+    let Ok(output) = std::process::Command::new(schtasks_exe())
         .args(["/Query", "/XML", "ONE"])
         .creation_flags_hidden()
         .output()
@@ -152,7 +160,7 @@ pub fn set_task_enabled(id: &str, enabled: bool) -> Result<bool, String> {
         .into_iter()
         .find(|t| t.id == id)
         .ok_or("That task is no longer on the list. Refresh it.")?;
-    let output = std::process::Command::new("schtasks")
+    let output = std::process::Command::new(schtasks_exe())
         .args(["/Change", "/TN", &format!("\\{id}")])
         .arg(if enabled { "/ENABLE" } else { "/DISABLE" })
         .creation_flags_hidden()

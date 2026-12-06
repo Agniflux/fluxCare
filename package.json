@@ -9,7 +9,7 @@
     "vendor": "node scripts/vendor-assets.mjs",
     "lint": "eslint src scripts tests",
     "test": "node --test \"tests/js/*.test.mjs\"",
-    "build": "npm run css && node scripts/check-frontend.mjs",
+    "build": "npm run css && node scripts/check-frontend.mjs && node scripts/check-commands.mjs",
     "tauri": "tauri",
     "css": "tailwindcss -i styles/app.css -o src/styles/app.css --minify",
     "fonts": "python -I scripts/build-fonts.py"

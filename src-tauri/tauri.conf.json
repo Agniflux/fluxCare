@@ -26,13 +26,32 @@
     }
   },
   "bundle": {
-    "active": false,
+    "active": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "publisher": "fluxCare contributors",
+    "copyright": "MIT License",
+    "category": "Utility",
+    "shortDescription": "Your PC. In Good Health.",
+    "longDescription": "fluxCare is a free, open-source Windows maintenance app. It scans first, shows exactly what it found, and changes nothing without your approval. No telemetry, no ads.",
+    "licenseFile": "../LICENSE",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    }
   }
 }

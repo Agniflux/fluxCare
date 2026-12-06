@@ -48,7 +48,7 @@ npm run build
 ```powershell
 cargo tauri build --debug --no-bundle
 ```
-Installers (MSI/NSIS) arrive in Phase 9.
+Installers: `npx tauri build` makes NSIS and MSI packages in `target/release/bundle`. See `docs/release.md`.
 
 ## License
 MIT. Bundled Katagami (SIL OFL) and Lucide (ISC) license texts are in `src/assets/`. Tailwind CSS and Flowbite are MIT.

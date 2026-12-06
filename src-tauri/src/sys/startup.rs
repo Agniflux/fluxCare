@@ -631,6 +631,7 @@ mod tests {
 
     fn put_string(root: HKEY, subkey: &str, name: &str, text: &str) {
         let mut key = HKEY::default();
+        // SAFETY (test helper): valid out pointer; strings outlive the calls.
         unsafe {
             RegCreateKeyExW(
                 root,
@@ -659,6 +660,7 @@ mod tests {
 
     fn cleanup(tag: &str) {
         use windows::Win32::System::Registry::RegDeleteTreeW;
+        // SAFETY (test helper): deletes only the test key created by this test.
         unsafe {
             let _ = RegDeleteTreeW(
                 HKEY_CURRENT_USER,
