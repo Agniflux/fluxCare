@@ -2,6 +2,7 @@
 //! except `recycle`, which only the cleaner calls after its safety checks.
 
 pub mod apps;
+pub mod clearing;
 pub mod cpu;
 pub mod disks;
 pub mod known_folders;
@@ -12,6 +13,7 @@ pub mod pick;
 pub mod processes;
 pub mod recycle;
 pub mod registry;
+pub mod registry_clean;
 pub mod repair;
 pub mod services;
 pub mod startup;

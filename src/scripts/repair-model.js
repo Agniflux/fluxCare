@@ -97,3 +97,17 @@ export function wipeAmount(drive) {
   const reserve = Math.max(2 * 1024 ** 3, Math.floor(drive.total_bytes / 50));
   return Math.max(0, drive.free_bytes - reserve);
 }
+
+/** The event logs fluxCare can clear. The Security log is an audit trail and is left alone. */
+export const EVENT_LOGS = [
+  { id: "Application", label: "Application", detail: "Messages from programs." },
+  { id: "System", label: "System", detail: "Messages from Windows and drivers." },
+  { id: "Setup", label: "Setup", detail: "Messages from installs and updates." },
+];
+
+export const CLEAR_WORD = "CLEAR";
+export const DELETE_WORD = "DELETE";
+
+export function typedMatches(text, word) {
+  return typeof text === "string" && text.trim() === word;
+}

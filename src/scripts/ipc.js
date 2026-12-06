@@ -204,6 +204,40 @@ export function removeLeftovers(name, installLocation, paths) {
   return call("remove_leftovers", { name, installLocation: installLocation ?? null, paths });
 }
 
+/** Registry entries that point at missing files, for the chosen checks. Read-only. */
+export function scanRegistry(checks) {
+  return call("scan_registry", { checks });
+}
+
+/** Removes chosen entries after a backup. `confirm` must be the typed word REGISTRY. */
+export function cleanRegistry(ids, confirm) {
+  return call("clean_registry", { ids, confirm });
+}
+
+export function listRegistryBackups() {
+  return call("list_registry_backups");
+}
+
+/** Puts a backup set back. It only adds entries; nothing is removed. */
+export function restoreRegistryBackup(id) {
+  return call("restore_registry_backup", { id });
+}
+
+/** Clears chosen event logs (Application, System, Setup). `confirm` must be CLEAR. */
+export function clearEventLogs(names, confirm) {
+  return call("clear_event_logs", { names, confirm });
+}
+
+/** Saved Windows credentials: names only, never passwords. */
+export function listSavedCredentials() {
+  return call("list_saved_credentials");
+}
+
+/** Deletes chosen saved credentials. `confirm` must be DELETE. */
+export function deleteSavedCredentials(ids, confirm) {
+  return call("delete_saved_credentials", { ids, confirm });
+}
+
 /** Administrator state, Windows Update status and fixed drives. Read-only. */
 export function getRepairOverview() {
   return call("get_repair_overview");

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-clean-registry"
+description = "Enables the clean_registry command without any pre-configured scope."
+commands.allow = ["clean_registry"]
+
+[[permission]]
+identifier = "deny-clean-registry"
+description = "Denies the clean_registry command without any pre-configured scope."
+commands.deny = ["clean_registry"]

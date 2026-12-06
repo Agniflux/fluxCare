@@ -5,6 +5,9 @@ import {
   REGISTRY_CHECKS,
   defaultRegistrySelection,
   groupChecks,
+  groupItems,
+  readyChecks,
+  resultText,
   typedConfirmMatches,
 } from "../../src/scripts/registry-model.js";
 
@@ -40,4 +43,20 @@ test("typed confirmation needs the exact word", () => {
   assert.equal(typedConfirmMatches("registry"), false);
   assert.equal(typedConfirmMatches(""), false);
   assert.equal(typedConfirmMatches(null), false);
+});
+
+test("four checks are ready and the rest are only listed", () => {
+  assert.deepEqual(readyChecks().map((c) => c.id).sort(), ["reg.app-paths", "reg.fonts", "reg.mui-cache", "reg.startup-missing"]);
+  assert.ok(REGISTRY_CHECKS.some((c) => !c.ready));
+});
+
+test("found entries are grouped by check", () => {
+  const items = [{ check: "reg.fonts" }, { check: "reg.app-paths" }, { check: "reg.fonts" }];
+  const groups = groupItems(items);
+  assert.deepEqual(groups.map((g) => [g.check.id, g.items.length]), [["reg.app-paths", 1], ["reg.fonts", 2]]);
+});
+
+test("the result sentence names every outcome", () => {
+  assert.equal(resultText({ removed: 0, failed: [], skipped_admin: 0, changed_since_scan: 0 }), "Nothing was changed.");
+  assert.equal(resultText({ removed: 1, failed: [], skipped_admin: 2, changed_since_scan: 0 }), "1 entry removed, 2 need administrator rights.");
 });

@@ -9,6 +9,7 @@ use crate::cleaner::history;
 use crate::error::AppError;
 use crate::models::clean::Progress;
 use crate::models::system::DiskKind;
+use crate::sys::clearing;
 use crate::sys::repair::{self, Tool, UpdateStatus};
 use crate::sys::{disks, processes};
 use crate::wipe;
@@ -252,6 +253,96 @@ pub async fn wipe_free_space(
 
 fn disks_free(letter: char) -> Option<u64> {
     disks::free_bytes(letter)
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ClearResult {
+    pub done: usize,
+    pub failed: Vec<String>,
+}
+
+/// Clears the chosen Windows event logs. Needs administrator rights and the
+/// typed word CLEAR. Cannot be undone.
+#[tauri::command]
+pub async fn clear_event_logs(
+    names: Vec<String>,
+    confirm: String,
+) -> Result<ClearResult, AppError> {
+    if confirm.trim() != "CLEAR" {
+        return Err(AppError::NotAllowed("Type CLEAR to confirm.".into()));
+    }
+    if names.is_empty() || names.iter().any(|n| !clearing::is_known_log(n)) {
+        return Err(AppError::InvalidInput("Choose logs from the list.".into()));
+    }
+    if !processes::is_elevated() {
+        return Err(AppError::NotAllowed(
+            "Clearing logs needs administrator rights. Restart fluxCare as administrator first."
+                .into(),
+        ));
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut result = ClearResult {
+            done: 0,
+            failed: Vec::new(),
+        };
+        for name in names {
+            match clearing::clear_event_log(&name) {
+                Ok(()) => {
+                    log::info!("event log {name} cleared by the user");
+                    result.done += 1;
+                }
+                Err(_) => result.failed.push(name),
+            }
+        }
+        result
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("clearing logs failed: {e}")))
+}
+
+/// Saved Windows credentials of this user: names only, never passwords.
+#[tauri::command]
+pub async fn list_saved_credentials() -> Result<Vec<clearing::Credential>, AppError> {
+    tauri::async_runtime::spawn_blocking(clearing::list_credentials)
+        .await
+        .map_err(|e| AppError::Internal(format!("listing credentials failed: {e}")))
+}
+
+/// Deletes the chosen saved credentials. Needs the typed word DELETE. Cannot be undone.
+#[tauri::command]
+pub async fn delete_saved_credentials(
+    ids: Vec<String>,
+    confirm: String,
+) -> Result<ClearResult, AppError> {
+    if confirm.trim() != "DELETE" {
+        return Err(AppError::NotAllowed("Type DELETE to confirm.".into()));
+    }
+    if ids.is_empty() || ids.len() > 1000 {
+        return Err(AppError::InvalidInput(
+            "Choose the entries to delete.".into(),
+        ));
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut result = ClearResult {
+            done: 0,
+            failed: Vec::new(),
+        };
+        for id in ids {
+            match clearing::delete_credential(&id) {
+                Ok(()) => {
+                    log::info!("a saved credential was deleted by the user");
+                    result.done += 1;
+                }
+                Err(_) => result.failed.push(
+                    id.split_once('|')
+                        .map_or(id.clone(), |(_, t)| t.to_string()),
+                ),
+            }
+        }
+        result
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("deleting credentials failed: {e}")))
 }
 
 #[tauri::command]

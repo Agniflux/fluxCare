@@ -63,6 +63,8 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         Some("--list-tasks") => Some(list_tasks()),
         Some("--list-menu") => Some(list_menu()),
         Some("--perf") => Some(perf()),
+        Some("--scan-registry") => Some(scan_registry()),
+        Some("--list-credentials") => Some(list_credentials()),
         Some("--storage") => Some(storage_report(args.get(1).map(String::as_str))),
         Some("--help") | Some("-h") => {
             print("fluxCare\n  --list-rules\n  --scan [--rule <id>]... [--items <n>]\n");
@@ -127,6 +129,34 @@ fn perf() -> i32 {
 ",
         sampler.sample()
     ));
+    0
+}
+
+/// Read-only: what the registry check would offer. Nothing is changed.
+fn scan_registry() -> i32 {
+    let all: Vec<String> = crate::sys::registry_clean::CHECKS
+        .iter()
+        .map(|c| c.to_string())
+        .collect();
+    let mut out = String::new();
+    for i in crate::sys::registry_clean::scan(&all) {
+        let _ = writeln!(
+            out,
+            "{:<20} {}\\{} -> {}",
+            i.check, i.hive, i.key, i.missing
+        );
+    }
+    print(&out);
+    0
+}
+
+/// Read-only: saved credential names (never passwords).
+fn list_credentials() -> i32 {
+    let mut out = String::new();
+    for c in crate::sys::clearing::list_credentials() {
+        let _ = writeln!(out, "{:<22} {}", c.kind, c.target);
+    }
+    print(&out);
     0
 }
 

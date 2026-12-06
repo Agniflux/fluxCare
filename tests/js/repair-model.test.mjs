@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { REPAIR_TOOLS, trimDrives, updateLines, verdictText, wipeAmount, wipeConfirmMatches } from "../../src/scripts/repair-model.js";
+import { CLEAR_WORD, DELETE_WORD, EVENT_LOGS, REPAIR_TOOLS, typedMatches, trimDrives, updateLines, verdictText, wipeAmount, wipeConfirmMatches } from "../../src/scripts/repair-model.js";
 
 test("the wipe needs the exact typed word", () => {
   assert.equal(wipeConfirmMatches("WIPE"), true);
@@ -46,4 +46,12 @@ test("the wipe leaves a reserve of at least 2 GB", () => {
   assert.equal(wipeAmount({ total_bytes: 100 * gb, free_bytes: 50 * gb }), 48 * gb);
   assert.equal(wipeAmount({ total_bytes: 1000 * gb, free_bytes: 100 * gb }), Math.floor(100 * gb - 1000 * gb / 50));
   assert.equal(wipeAmount({ total_bytes: 100 * gb, free_bytes: gb }), 0);
+});
+
+test("typed words are exact and the Security log is not offered", () => {
+  assert.equal(typedMatches("CLEAR", CLEAR_WORD), true);
+  assert.equal(typedMatches("clear", CLEAR_WORD), false);
+  assert.equal(typedMatches(" DELETE ", DELETE_WORD), true);
+  assert.equal(typedMatches("DELETE", CLEAR_WORD), false);
+  assert.ok(!EVENT_LOGS.some((l) => l.id === "Security"));
 });

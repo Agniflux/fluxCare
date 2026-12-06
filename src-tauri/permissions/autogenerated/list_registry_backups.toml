@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-registry-backups"
+description = "Enables the list_registry_backups command without any pre-configured scope."
+commands.allow = ["list_registry_backups"]
+
+[[permission]]
+identifier = "deny-list-registry-backups"
+description = "Denies the list_registry_backups command without any pre-configured scope."
+commands.deny = ["list_registry_backups"]

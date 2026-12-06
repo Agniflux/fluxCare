@@ -3,6 +3,7 @@ import {
   createBadge,
   createButton,
   createCard,
+  createCheckbox,
   createMeter,
   createNotice,
   createSelect,
@@ -16,6 +17,9 @@ import {
 import { formatBytes } from "../format.js";
 import {
   cancelRepair,
+  clearEventLogs,
+  deleteSavedCredentials,
+  listSavedCredentials,
   getRepairOverview,
   onProgress,
   openWindowsTool,
@@ -24,12 +28,16 @@ import {
   wipeFreeSpace,
 } from "../ipc.js";
 import {
+  CLEAR_WORD,
+  DELETE_WORD,
+  EVENT_LOGS,
   REPAIR_TOOLS,
   driveName,
   trimDrives,
   updateLines,
   verdictText,
   wipeAmount,
+  typedMatches,
   wipeConfirmMatches,
 } from "../repair-model.js";
 
@@ -269,7 +277,129 @@ export async function renderRepair() {
       ],
     });
   })();
-  root.append(wipeCard, progress, stopRow, results);
+  // Typed confirmation for tools that cannot be undone. Resolves to the typed text, or null.
+  async function typedConfirm({ title, intro, word, confirmLabel }) {
+    const input = el("input", {
+      type: "text",
+      class: "w-full px-3 py-2 border border-default rounded-md bg-page text-heading",
+      "aria-label": `Type ${word} to confirm`,
+      autocomplete: "off",
+    });
+    const ok = await formDialog({
+      title,
+      content: el("div", { class: "flex flex-col gap-2" }, [
+        el("p", { class: "m-0 text-body-subtle", text: intro }),
+        el("label", { class: "text-caption text-body-subtle", text: `Type ${word} to confirm` }),
+        input,
+      ]),
+      confirmLabel,
+      isValid: () => {
+        if (typedMatches(input.value, word)) return true;
+        toast(`Type ${word} to confirm.`, "error");
+        return false;
+      },
+    });
+    return ok ? input.value : null;
+  }
+
+  // Event logs.
+  const pickedLogs = new Set();
+  const clearButton = createButton({ label: "Clear selected logs", variant: "danger", iconName: "trash-2", disabled: !overview.elevated, onClick: clearLogs });
+  buttons.push(clearButton);
+  async function clearLogs() {
+    if (pickedLogs.size === 0) {
+      toast("Choose at least one log.", "info");
+      return;
+    }
+    const typed = await typedConfirm({
+      title: "Clear event logs?",
+      intro: `This permanently empties ${[...pickedLogs].join(", ")}. Windows keeps these messages to help find the cause of problems, and they cannot be brought back.`,
+      word: CLEAR_WORD,
+      confirmLabel: "Clear",
+    });
+    if (!typed) return;
+    try {
+      const result = await clearEventLogs([...pickedLogs], typed);
+      toast(result.failed.length ? `${result.done} cleared, ${result.failed.join(", ")} could not be cleared.` : `${result.done} log${result.done === 1 ? "" : "s"} cleared.`, result.failed.length ? "info" : "success");
+    } catch (error) {
+      toast(error?.message ?? "The logs could not be cleared.", "error");
+    }
+  }
+  const logsCard = createCard({
+    title: "Clear event logs",
+    children: [
+      el("p", { class: "m-0 text-body-subtle", text: overview.elevated ? "Empties Windows' own message logs. It cannot be undone." : "Empties Windows' own message logs. It cannot be undone. Needs administrator rights." }),
+      ...EVENT_LOGS.map((log) => el("div", { class: "flex flex-col" }, [
+        createCheckbox({ label: log.label, onChange: (on) => (on ? pickedLogs.add(log.id) : pickedLogs.delete(log.id)) }).element,
+        el("span", { class: "ps-6 text-caption text-body-subtle", text: log.detail }),
+      ])),
+      el("div", {}, clearButton),
+    ],
+  });
+
+  // Saved credentials: names only, never passwords.
+  const credState = { list: null, picked: new Set() };
+  const credBody = el("div", { class: "flex flex-col gap-2" });
+  async function showCredentials() {
+    try {
+      credState.list = await listSavedCredentials();
+      credState.picked = new Set();
+      renderCredentials();
+    } catch (error) {
+      toast(error?.message ?? "The list could not be read.", "error");
+    }
+  }
+  async function deleteCredentials() {
+    if (credState.picked.size === 0) {
+      toast("Choose at least one entry.", "info");
+      return;
+    }
+    const typed = await typedConfirm({
+      title: "Delete saved credentials?",
+      intro: `${credState.picked.size} saved sign-in${credState.picked.size === 1 ? "" : "s"} will be deleted from Windows. Programs that used them will ask you to sign in again. This cannot be undone.`,
+      word: DELETE_WORD,
+      confirmLabel: "Delete",
+    });
+    if (!typed) return;
+    try {
+      const result = await deleteSavedCredentials([...credState.picked], typed);
+      toast(result.failed.length ? `${result.done} deleted, ${result.failed.length} could not be deleted.` : `${result.done} deleted.`, result.failed.length ? "info" : "success");
+      await showCredentials();
+    } catch (error) {
+      toast(error?.message ?? "The entries could not be deleted.", "error");
+    }
+  }
+  function renderCredentials() {
+    if (!credState.list) {
+      credBody.replaceChildren();
+      return;
+    }
+    if (credState.list.length === 0) {
+      credBody.replaceChildren(el("p", { class: "m-0 text-body-subtle", text: "No saved credentials were found." }));
+      return;
+    }
+    credBody.replaceChildren(
+      el("ul", { class: "m-0 p-0 list-none border border-default rounded-md bg-page max-h-[40vh] overflow-auto" },
+        credState.list.map((c) => el("li", { class: "flex items-start gap-3 px-3 py-2 border-t border-default first:border-t-0" }, [
+          createCheckbox({ checked: credState.picked.has(c.id), onChange: (on) => (on ? credState.picked.add(c.id) : credState.picked.delete(c.id)) }).element,
+          el("div", { class: "flex flex-col min-w-0" }, [
+            el("span", { class: "text-heading break-all", text: c.target }),
+            el("span", { class: "text-caption text-body-subtle", text: c.user ? `${c.kind} · ${c.user}` : c.kind }),
+          ]),
+        ]))),
+      createButton({ label: "Delete selected", variant: "danger", iconName: "trash-2", onClick: deleteCredentials }),
+    );
+  }
+  const credCard = createCard({
+    title: "Saved credentials",
+    children: [
+      el("p", { class: "m-0 text-body-subtle", text: "Shows the names of sign-ins Windows has saved for programs and network places. Passwords are never read or shown." }),
+      el("div", {}, createButton({ label: "Show saved credentials", variant: "secondary", iconName: "search", onClick: showCredentials })),
+      credBody,
+    ],
+  });
+
+  root.append(wipeCard, logsCard, credCard, progress, stopRow, results);
   root.append(infoCaption("fluxCare runs Windows' own programs from the System32 folder with fixed options. Logs are kept on this PC only."));
   return root;
 }
