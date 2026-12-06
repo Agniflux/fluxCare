@@ -94,6 +94,8 @@ pub struct LiveUsage {
 pub struct Performance {
     pub cpu_percent: Option<f32>,
     pub memory: MemoryInfo,
+    /// The drive the disk readings are for, for example "C:".
+    pub disk_drive: String,
     pub disk_read_bps: Option<f64>,
     pub disk_write_bps: Option<f64>,
     pub net_down_bps: Option<f64>,

@@ -2,8 +2,8 @@
 
 import { formatBytes } from "./format.js";
 
-/** How many readings each chart keeps. At one reading every 2 seconds this is 2 minutes. */
-export const HISTORY = 60;
+/** How many readings each chart keeps. At one reading every 2 seconds this is the last 60 seconds. */
+export const HISTORY = 30;
 
 /** Appends a reading (a number or null) and keeps the newest `limit`. Returns a new array. */
 export function pushSample(history, value, limit = HISTORY) {

@@ -87,14 +87,17 @@ pub async fn get_performance(
 ) -> Result<Performance, AppError> {
     let cpu_percent = cpu.poll()?;
     let memory = memory::memory_status()?;
-    let t = perf
-        .0
-        .lock()
-        .map_err(|_| AppError::Internal("performance sampler state is poisoned".into()))?
-        .sample();
+    let (t, letter) = {
+        let mut sampler = perf
+            .0
+            .lock()
+            .map_err(|_| AppError::Internal("performance sampler state is poisoned".into()))?;
+        (sampler.sample(), sampler.disk_letter())
+    };
     Ok(Performance {
         cpu_percent,
         memory,
+        disk_drive: format!("{letter}:"),
         disk_read_bps: t.disk_read,
         disk_write_bps: t.disk_write,
         net_down_bps: t.net_down,

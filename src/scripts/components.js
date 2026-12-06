@@ -387,20 +387,31 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  * strings from linePoints(). Colour is never the only cue: each chart has a
  * text value and a label next to it.
  */
-export function createSparkline({ label, width = 300, height = 64, lines = 1 }) {
+export function createSparkline({ label, width = 300, height = 64, lines = 1, tones = ["text-fg-brand", "text-body-subtle"] }) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("preserveAspectRatio", "none");
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", label);
   svg.setAttribute("class", "w-full h-16 border-b border-default");
-  const tones = ["text-fg-brand", "text-body-subtle"];
+  // A dashed guide at the middle of the chart.
+  const guide = document.createElementNS(SVG_NS, "line");
+  guide.setAttribute("x1", "0");
+  guide.setAttribute("x2", String(width));
+  guide.setAttribute("y1", String(height / 2));
+  guide.setAttribute("y2", String(height / 2));
+  guide.setAttribute("stroke", "currentColor");
+  guide.setAttribute("class", "text-brand-sky");
+  guide.setAttribute("stroke-dasharray", "4 4");
+  guide.setAttribute("vector-effect", "non-scaling-stroke");
+  svg.append(guide);
   const groups = Array.from({ length: lines }, (_, i) => {
     const g = document.createElementNS(SVG_NS, "g");
     g.setAttribute("class", tones[i % tones.length]);
     g.setAttribute("fill", "none");
     g.setAttribute("stroke", "currentColor");
     g.setAttribute("stroke-width", "1.5");
+    g.setAttribute("stroke-linejoin", "round");
     g.setAttribute("vector-effect", "non-scaling-stroke");
     svg.append(g);
     return g;

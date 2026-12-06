@@ -7,7 +7,7 @@
 
 use std::time::Instant;
 
-use windows::core::w;
+use windows::core::HSTRING;
 use windows::Win32::NetworkManagement::IpHelper::{
     FreeMibTable, GetIfTable2, MIB_IF_ROW2, MIB_IF_TABLE2,
 };
@@ -26,6 +26,7 @@ pub struct Throughput {
 }
 
 struct Disk {
+    letter: char,
     query: PDH_HQUERY,
     read: PDH_HCOUNTER,
     write: PDH_HCOUNTER,
@@ -47,6 +48,11 @@ impl Default for PerfSampler {
 }
 
 impl PerfSampler {
+    /// The drive the disk readings are for.
+    pub fn disk_letter(&self) -> char {
+        self.disk.as_ref().map_or_else(system_drive, |d| d.letter)
+    }
+
     pub fn new() -> Self {
         let mut sampler = Self {
             disk: open_disk(),
@@ -96,7 +102,19 @@ impl Drop for PerfSampler {
     }
 }
 
+/// The drive Windows is installed on, for example 'C'.
+pub fn system_drive() -> char {
+    std::env::var("SystemDrive")
+        .ok()
+        .and_then(|d| d.chars().next())
+        .filter(char::is_ascii_alphabetic)
+        .map_or('C', |c| c.to_ascii_uppercase())
+}
+
 fn open_disk() -> Option<Disk> {
+    let letter = system_drive();
+    let read_path = HSTRING::from(format!(r"\LogicalDisk({letter}:)\Disk Read Bytes/sec"));
+    let write_path = HSTRING::from(format!(r"\LogicalDisk({letter}:)\Disk Write Bytes/sec"));
     // SAFETY: out parameters are valid locals; the paths are static strings.
     unsafe {
         let mut query = PDH_HQUERY::default();
@@ -105,24 +123,19 @@ fn open_disk() -> Option<Disk> {
         }
         let mut read = PDH_HCOUNTER::default();
         let mut write = PDH_HCOUNTER::default();
-        if PdhAddEnglishCounterW(
-            query,
-            w!(r"\PhysicalDisk(_Total)\Disk Read Bytes/sec"),
-            0,
-            &mut read,
-        ) != 0
-            || PdhAddEnglishCounterW(
-                query,
-                w!(r"\PhysicalDisk(_Total)\Disk Write Bytes/sec"),
-                0,
-                &mut write,
-            ) != 0
+        if PdhAddEnglishCounterW(query, &read_path, 0, &mut read) != 0
+            || PdhAddEnglishCounterW(query, &write_path, 0, &mut write) != 0
         {
             PdhCloseQuery(query);
             return None;
         }
         PdhCollectQueryData(query);
-        Some(Disk { query, read, write })
+        Some(Disk {
+            letter,
+            query,
+            read,
+            write,
+        })
     }
 }
 

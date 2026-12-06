@@ -7,7 +7,7 @@ test("history keeps the newest readings and never mutates", () => {
   const after = pushSample(before, 3, 2);
   assert.deepEqual(after, [2, 3]);
   assert.deepEqual(before, [1, 2]);
-  assert.equal(HISTORY, 60);
+  assert.equal(HISTORY, 30);
 });
 
 test("a missing reading is kept as a gap, not as zero", () => {
