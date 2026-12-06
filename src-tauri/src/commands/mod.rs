@@ -1,6 +1,7 @@
 pub mod app;
 pub mod apps;
 pub mod processes;
+pub mod repair;
 pub mod rules;
 pub mod services;
 pub mod startup;

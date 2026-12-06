@@ -22,7 +22,7 @@ export const ROUTES = [
     summary: "See what is running, how much memory and CPU each program uses, and end a program you choose." },
   { id: "services", label: "Services", icon: "cog", available: true,
     summary: "See Windows services, and start, stop or change them with your confirmation." },
-  { id: "repair", label: "Repair", icon: "wrench", available: false, phase: 8, release: "1.0.0",
+  { id: "repair", label: "Repair", icon: "wrench", available: true,
     summary: "Run Windows maintenance tools such as SFC and DISM, only after you approve them." },
   { id: "settings", label: "Settings", icon: "settings", available: true },
 ];

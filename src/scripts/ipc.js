@@ -204,6 +204,25 @@ export function removeLeftovers(name, installLocation, paths) {
   return call("remove_leftovers", { name, installLocation: installLocation ?? null, paths });
 }
 
+/** Administrator state, Windows Update status and fixed drives. Read-only. */
+export function getRepairOverview() {
+  return call("get_repair_overview");
+}
+
+/** Runs one fixed Windows tool (see repair-model.js). `drive` is only used for TRIM. */
+export function runRepairTool(tool, drive = null) {
+  return call("run_repair_tool", { tool, drive });
+}
+
+export function cancelRepair() {
+  return call("cancel_repair");
+}
+
+/** Overwrites free space with zeros. `confirm` must be the typed word WIPE. */
+export function wipeFreeSpace(drive, confirm) {
+  return call("wipe_free_space", { drive, confirm });
+}
+
 /** Listens for scan and clean progress. Resolves to a function that stops listening. */
 export async function onProgress(handler, globalObject = globalThis) {
   const listen = globalObject.__TAURI__?.event?.listen;

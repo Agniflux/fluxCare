@@ -87,6 +87,16 @@ fn disk_for(letter: char) -> Option<DiskInfo> {
     })
 }
 
+/// Free bytes on one drive right now, or `None` if it cannot be read.
+pub fn free_bytes(letter: char) -> Option<u64> {
+    let root = HSTRING::from(format!("{letter}:\\"));
+    let (mut caller, mut total, mut free) = (0u64, 0u64, 0u64);
+    // SAFETY: all pointers are valid for the call.
+    unsafe { GetDiskFreeSpaceExW(&root, Some(&mut caller), Some(&mut total), Some(&mut free)) }
+        .ok()?;
+    Some(free)
+}
+
 /// All mounted drives that report a size.
 pub fn list_disks() -> Vec<DiskInfo> {
     // SAFETY: no arguments, no side effects.

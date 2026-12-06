@@ -3,6 +3,7 @@ import { renderMonitor } from "./monitor.js";
 import { renderOverview } from "./overview.js";
 import { renderPrivacy } from "./privacy.js";
 import { renderProcesses } from "./processes.js";
+import { renderRepair } from "./repair.js";
 import { renderPlaceholder } from "./placeholder.js";
 import { renderUninstall } from "./uninstall.js";
 import { renderStorage } from "./storage.js";
@@ -21,6 +22,7 @@ export function renderView(route) {
   if (route.id === "uninstall") return renderUninstall();
   if (route.id === "startup") return renderStartup();
   if (route.id === "services") return renderServices();
+  if (route.id === "repair") return renderRepair();
   if (route.id === "settings") return renderSettings();
   return renderPlaceholder(route);
 }

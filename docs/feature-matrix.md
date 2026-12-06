@@ -50,13 +50,13 @@ Where each planned feature comes from, where it lives in fluxCare, and how risky
 | 31 | Empty Recycle Bin | Folder | Clean | 3 | planned | Confirm with size. |
 | 32 | Clear recent documents and jump lists | Folder | Clean | 3 | needs verification | |
 | 33 | Clear clipboard | Folder | Clean | 3 | needs verification | Confirm first. |
-| 34 | Flush DNS cache | Folder | Repair | 8 | needs verification | Admin. |
+| 34 | Flush DNS cache | Folder | Repair | 8 | done | Runs `ipconfig /flushdns` from System32 after confirmation. Admin. |
 | 35 | Clear Windows event logs | Folder | Repair | 8.5 | needs verification | Owner-approved. Admin, typed confirmation, warn about losing diagnostics. |
 | 36 | Clear Office recent-file lists, last-visited lists | Folder | Clean | 3 | needs verification | Registry reads only; changes go through the backup path. |
-| 37 | Wipe free space | Folder | Repair | 8 | needs verification | Owner-approved. Slow, writes a lot to disk. Typed confirmation, cancel at any time, warn on SSDs. |
-| 38 | SSD TRIM | Folder | Repair | 8 | needs verification | Owner-approved. Only on SSD volumes. |
+| 37 | Wipe free space | Folder | Repair | 8 | done | Owner-approved. Slow, writes a lot to disk. Typed confirmation (WIPE), cancel at any time, SSD warning. Writes zero files into a `fluxCare-wipe` folder on the drive, always leaves a reserve (2 GB or 2%), and removes its folder when it ends, stops or fails. |
+| 38 | SSD TRIM | Folder | Repair | 8 | done | Owner-approved. Only on SSD volumes (checked through the drive's seek-penalty flag); runs `defrag X: /L`. Admin. |
 | 39 | Saved network passwords and credentials | Folder | Repair | 8.5 | needs verification | Owner-approved. List names only (never passwords), per-item selection, typed confirmation, cannot be undone. |
-| 40 | Environment PATH check | Folder | Repair | 8 | needs verification | Report broken entries; edit only after approval, with backup of the old value. |
+| 40 | Environment PATH check | Folder | Repair | 8 | not started (moved to a later Repair update) | Report broken entries; edit only after approval, with backup of the old value. |
 | 41 | Windows Disk Cleanup launcher | Folder | Clean | 3 | needs verification | Launch the built-in tool with the user's approval. |
 | 42 | Browser database operations (cookies, history, sessions, last-download path) | Folder | Privacy | 4 | planned | Implemented with the user's own SQLite and LevelDB handling; backup before change. |
 

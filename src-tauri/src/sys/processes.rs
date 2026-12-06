@@ -390,6 +390,7 @@ pub fn open_windows_tool(tool: &str) -> Result<(), String> {
     let file = match tool {
         "services" => "services.msc",
         "event_viewer" => "eventvwr.msc",
+        "windows_update" => "ms-settings:windowsupdate",
         _ => return Err("That tool is not available.".into()),
     };
     // SAFETY: plain ShellExecuteW call with owned strings that outlive it.

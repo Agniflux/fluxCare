@@ -12,6 +12,7 @@ pub mod pick;
 pub mod processes;
 pub mod recycle;
 pub mod registry;
+pub mod repair;
 pub mod services;
 pub mod startup;
 pub mod startup_extras;

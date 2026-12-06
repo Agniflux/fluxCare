@@ -11,6 +11,7 @@ pub mod rules;
 pub mod safety;
 pub mod storage;
 pub mod sys;
+pub mod wipe;
 
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
@@ -39,6 +40,7 @@ pub fn run() {
         .manage(commands::processes::ProcessSampler::new())
         .manage(commands::system::PerfState::new())
         .manage(commands::storage::StorageState::new())
+        .manage(commands::repair::RepairState::new())
         .invoke_handler(tauri::generate_handler![
             commands::processes::list_processes,
             commands::processes::end_process,
@@ -61,6 +63,10 @@ pub fn run() {
             commands::apps::uninstall_app,
             commands::apps::find_leftovers,
             commands::apps::remove_leftovers,
+            commands::repair::get_repair_overview,
+            commands::repair::run_repair_tool,
+            commands::repair::cancel_repair,
+            commands::repair::wipe_free_space,
             commands::rules::list_rules,
             commands::rules::scan_rules,
             commands::rules::cancel_scan,
